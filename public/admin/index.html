@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — AZ Fashion</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <div class="login" id="login" hidden>
+    <form id="loginForm">
+      <img src="/img/logo-dark.png" alt="AZ Fashion">
+      <p>Dashboard</p>
+      <input class="in" type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus>
+      <div class="err" id="loginErr"></div>
+      <button class="btn block">Log in</button>
+    </form>
+  </div>
+
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <img src="/img/logo-light.png" alt="AZ Fashion">
+      <nav id="tabs">
+        <button data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Overview</button>
+        <button data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>Orders <span class="pill" id="newPill"></span></button>
+        <button data-tab="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3c0 2-1.8 3-4 3S8 5 8 3Z"/></svg>Products</button>
+        <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
+      </nav>
+      <div class="foot">
+        <a href="/" target="_blank">↗ View website</a>
+        <button id="logout">Log out</button>
+      </div>
+    </aside>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section data-view="overview">
+        <div class="top"><div><h1>Overview</h1><p id="hello"></p></div><a class="btn ghost mobile-only" href="/" target="_blank">View website</a></div>
+        <div class="kpis">
+          <div class="kpi live"><small><span class="dot"></span> Live on the site now</small><b id="kLive">0</b><ul class="pages" id="kPages"></ul></div>
+          <div class="kpi"><small>Visitors today</small><b id="kToday">0</b><span id="kViews"></span></div>
+          <div class="kpi"><small>Orders this month</small><b id="kOrders">0</b><span id="kNew"></span></div>
+          <div class="kpi"><small>Sales this month</small><b id="kRev">$0</b><span>excluding cancelled</span></div>
+        </div>
+        <div class="split">
+          <div class="card">
+            <div class="cal-head">
+              <div class="nav"><button class="btn ghost sm" id="prev" aria-label="Previous month">‹</button><h2 id="calTitle"></h2><button class="btn ghost sm" id="next" aria-label="Next month">›</button></div>
+              <div class="legend"><span><i style="background:#e9dcc3"></i>Visitors</span><span><i style="background:var(--green)"></i>Orders</span></div>
+            </div>
+            <div class="cal" id="cal"></div>
+          </div>
+          <div class="card daypanel" id="dayPanel"></div>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section data-view="orders" hidden>
+        <div class="top"><div><h1>Orders</h1><p>Every order placed on the website. Message the customer on WhatsApp to confirm.</p></div></div>
+        <div class="tabs" id="oTabs">
+          <button data-s="" class="active">All</button><button data-s="new">New</button><button data-s="confirmed">Confirmed</button><button data-s="delivered">Delivered</button><button data-s="cancelled">Cancelled</button>
+        </div>
+        <div class="orders" id="orders"></div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section data-view="products" hidden>
+        <div class="top"><div><h1>Products</h1><p>Add, edit and price everything in the shop. Changes go live immediately.</p></div><button class="btn" id="addProduct">+ Add product</button></div>
+        <div class="plist" id="plist"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section data-view="settings" hidden>
+        <div class="top"><div><h1>Settings</h1><p>Contact details, delivery and seasonal look of the website.</p></div></div>
+        <form class="card" id="setForm" style="max-width:820px">
+          <h2 style="margin-bottom:16px">Store</h2>
+          <div class="row">
+            <div><label class="f">Store name</label><input class="in" name="storeName"></div>
+            <div><label class="f">WhatsApp number (with 961)</label><input class="in" name="whatsapp" inputmode="numeric"></div>
+            <div><label class="f">Phone as shown on site</label><input class="in" name="phoneDisplay"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">Instagram handle</label><input class="in" name="instagram" placeholder="azfashion"></div>
+            <div><label class="f">Email</label><input class="in" name="email" type="email"></div>
+            <div><label class="f">Address / area</label><input class="in" name="address"></div>
+          </div>
+          <h2 style="margin:22px 0 16px">Delivery</h2>
+          <div class="row">
+            <div><label class="f">Delivery fee ($)</label><input class="in" name="deliveryFee" type="number" min="0" step="0.5"></div>
+            <div><label class="f">Free delivery over ($, 0 = never)</label><input class="in" name="freeDeliveryOver" type="number" min="0" step="1"></div>
+            <div><label class="f">Delivery time</label><input class="in" name="deliveryDays"></div>
+          </div>
+          <h2 style="margin:22px 0 16px">Look</h2>
+          <div class="row"><div style="grid-column:1/-1"><label class="f">Announcement bar (top of site, leave empty to hide)</label><input class="in" name="announcement"></div></div>
+          <label class="switch"><input type="checkbox" name="christmasMode"> Christmas mode (snow, countdown, festive colours)</label>
+          <h2 style="margin:26px 0 16px">Password</h2>
+          <div class="row"><div><label class="f">New dashboard password</label><input class="in" name="newPassword" type="password" autocomplete="new-password" placeholder="Leave empty to keep"></div></div>
+          <div class="err" id="setErr"></div>
+          <button class="btn">Save settings</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <form class="box" id="pForm">
+      <header><h2 id="pTitle">Add product</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <label class="f">Photos (first one is the main photo)</label>
+      <div class="imgs" id="pImgs"></div>
+      <div class="row">
+        <div style="grid-column:1/-1"><label class="f">Name</label><input class="in" name="name" required></div>
+      </div>
+      <div class="row">
+        <div><label class="f">Price ($)</label><input class="in" name="price" type="number" min="0" step="0.5" required></div>
+        <div><label class="f">Old price (shows Sale)</label><input class="in" name="comparePrice" type="number" min="0" step="0.5"></div>
+        <div><label class="f">Category</label><input class="in" name="category" list="cats" placeholder="Dresses, Sets…"><datalist id="cats"></datalist></div>
+      </div>
+      <div class="row">
+        <div><label class="f">Sizes (comma separated)</label><input class="in" name="sizes" placeholder="S, M, L, XL"></div>
+        <div><label class="f">Colours (comma separated)</label><input class="in" name="colors" placeholder="Black, Ivory"></div>
+      </div>
+      <div class="row"><div style="grid-column:1/-1"><label class="f">Description</label><textarea class="in" name="description"></textarea></div></div>
+      <div class="checks">
+        <label class="switch"><input type="checkbox" name="inStock" checked> In stock</label>
+        <label class="switch"><input type="checkbox" name="featured"> Featured (Christmas pick)</label>
+      </div>
+      <div class="err" id="pErr"></div>
+      <div class="foot"><button type="button" class="btn danger" id="pDelete">Delete product</button><div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save product</button></div></div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

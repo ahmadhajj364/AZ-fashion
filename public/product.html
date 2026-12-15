@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZ Fashion</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap">
+    <div class="crumbs"><a href="/">Home</a> / <a href="/#shop">Shop</a> / <span id="crumb"></span></div>
+    <div id="pdp"><p class="empty">Loading…</p></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const { icons, money, esc, waLink, bag, toast } = AZ;
+    const id = new URLSearchParams(location.search).get('id');
+
+    AZ.init().then(async (s) => {
+      let p;
+      try { const r = await fetch('/api/products/' + encodeURIComponent(id)); if (!r.ok) throw 0; p = await r.json(); }
+      catch { document.getElementById('pdp').innerHTML = '<p class="empty">This piece is no longer available. <a href="/#shop">Back to the collection</a></p>'; return; }
+
+      document.title = p.name + ' — AZ Fashion';
+      document.getElementById('crumb').textContent = p.name;
+      const sale = p.comparePrice > p.price;
+      const imgs = p.images.length ? p.images : ['/img/favicon.png'];
+      let size = p.sizes.length === 1 ? p.sizes[0] : '', color = p.colors.length === 1 ? p.colors[0] : '';
+
+      document.getElementById('pdp').innerHTML = `
+        <div class="pdp">
+          <div class="gallery">
+            <div class="main"><img id="mainImg" src="${esc(imgs[0])}" alt="${esc(p.name)}"></div>
+            ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button class="${i ? '' : 'active'}" data-src="${esc(u)}" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''}
+          </div>
+          <div class="pdp-info">
+            ${p.category ? `<div class="eyebrow">${esc(p.category)}</div>` : ''}
+            <h1>${esc(p.name)}</h1>
+            <div class="price-line"><span class="now">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
+            ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+            ${p.sizes.length ? `<div class="opt"><label class="t">Size <span id="sizeLbl" style="color:var(--muted)">${esc(size)}</span></label><div class="opts" id="sizes">${p.sizes.map((v) => `<button data-v="${esc(v)}" class="${v === size ? 'active' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
+            ${p.colors.length ? `<div class="opt"><label class="t">Colour <span id="colorLbl" style="color:var(--muted)">${esc(color)}</span></label><div class="opts" id="colors">${p.colors.map((v) => `<button data-v="${esc(v)}" class="${v === color ? 'active' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
+            <div class="opt"><label class="t">Quantity</label>
+              <div class="qty"><button data-q="-1" aria-label="Less">−</button><input id="qty" type="number" min="1" max="20" value="1" aria-label="Quantity"><button data-q="1" aria-label="More">+</button></div>
+            </div>
+            ${p.inStock ? `
+            <div class="pdp-actions">
+              <button class="btn block" id="addBtn">${icons.bag} Add to bag</button>
+              <a class="btn wa block" id="waBtn" href="#" target="_blank" rel="noopener">${icons.wa} Order on WhatsApp</a>
+            </div>` : `<p class="out">Sold out — message us on WhatsApp to be told when it's back.</p><a class="btn wa block" href="${waLink(`Hello AZ Fashion! Will "${p.name}" be back in stock?`)}" target="_blank" rel="noopener">${icons.wa} Ask on WhatsApp</a>`}
+            <div class="pdp-notes">
+              <div>${icons.cash} Cash on delivery</div>
+              <div>${icons.truck} Delivery all over Lebanon · ${esc(s.deliveryDays)}${s.deliveryFee ? ` · ${money(s.deliveryFee)}` : ''}</div>
+              <div>${icons.wa} Questions about sizing? Message us on WhatsApp</div>
+            </div>
+          </div>
+        </div>`;
+
+      const pick = (box, lbl, set) => box && box.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        box.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+        set(b.dataset.v); document.getElementById(lbl).textContent = b.dataset.v; updateWa();
+      });
+      pick(document.getElementById('sizes'), 'sizeLbl', (v) => (size = v));
+      pick(document.getElementById('colors'), 'colorLbl', (v) => (color = v));
+      document.querySelector('.thumbs')?.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        document.getElementById('mainImg').src = b.dataset.src;
+        document.querySelectorAll('.thumbs button').forEach((x) => x.classList.toggle('active', x === b));
+      });
+      const qty = document.getElementById('qty');
+      const q = () => Math.min(20, Math.max(1, parseInt(qty.value, 10) || 1));
+      document.querySelector('.qty').addEventListener('click', (e) => { const d = +e.target.dataset.q; if (d) { qty.value = Math.min(20, Math.max(1, q() + d)); updateWa(); } });
+      qty.addEventListener('change', () => { qty.value = q(); updateWa(); });
+
+      function updateWa() {
+        const wa = document.getElementById('waBtn'); if (!wa) return;
+        const opts = [size && 'size ' + size, color && color].filter(Boolean).join(', ');
+        wa.href = waLink(`Hello AZ Fashion! I'd like to order:\n• ${p.name}${opts ? ` (${opts})` : ''} × ${q()} — ${money(p.price * q())}\n\n${location.href}`);
+      }
+      updateWa();
+
+      document.getElementById('addBtn')?.addEventListener('click', () => {
+        if (p.sizes.length && !size) return toast('Please choose a size');
+        if (p.colors.length && !color) return toast('Please choose a colour');
+        bag.add({ productId: p.id, name: p.name, price: p.price, image: imgs[0], size, color, qty: q() });
+        toast(`Added to your bag ✦ <a href="/bag">View bag</a>`);
+      });
+    });
+  </script>
+</body>
+</html>

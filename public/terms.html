@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Use — AZ Fashion</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap">
+    <div class="page-title"><div class="eyebrow">Legal</div><h1>Terms of Use</h1></div>
+    <article class="legal">
+      <p class="updated">Last updated: 15 December 2026</p>
+      <p>Welcome to AZ Fashion. By using this website or placing an order, you agree to these Terms of Use. Please read them carefully. If you do not agree, please do not use the website.</p>
+
+      <h2>1. About us</h2>
+      <p>AZ Fashion is a women's clothing boutique based in Lebanon. We sell through this website and through WhatsApp, and we deliver all over Lebanon.</p>
+
+      <h2>2. Products and prices</h2>
+      <ul>
+        <li>All prices are shown in US Dollars (USD) and include the price of the item only. Delivery is shown separately at checkout.</li>
+        <li>We try to show colours and details as accurately as possible, but the colour you see may vary slightly depending on your screen.</li>
+        <li>We may change prices, products or availability at any time. The price that applies is the one shown when you place your order.</li>
+        <li>If we make an obvious pricing or listing mistake, we will contact you before delivery and you may cancel the order.</li>
+      </ul>
+
+      <h2>3. Orders</h2>
+      <ul>
+        <li>Placing an order on the website (or sending it to us on WhatsApp) is a request to buy. Your order is confirmed once we contact you by phone or WhatsApp.</li>
+        <li>Please make sure your name, phone number and address are correct. We may cancel orders we cannot confirm.</li>
+        <li>We may refuse or cancel an order if an item is out of stock or if the order appears fraudulent. If this happens we will let you know.</li>
+      </ul>
+
+      <h2>4. Payment — cash on delivery</h2>
+      <p>We currently accept <b>cash on delivery only</b>. You pay the order total, including delivery, in cash when your order arrives. Please have the exact amount ready if possible. We do not collect card details on this website.</p>
+
+      <h2>5. Delivery</h2>
+      <ul>
+        <li>We deliver all over Lebanon. Delivery usually takes <span data-days>2–4 working days</span> after your order is confirmed, but times may vary during holidays, bad weather or other events outside our control.</li>
+        <li>The delivery fee (<span data-fee>$4</span> unless shown otherwise) is shown at checkout before you place your order.</li>
+        <li>Please check your order when it arrives. If something is missing or damaged, contact us within 24 hours.</li>
+      </ul>
+
+      <h2>6. Exchanges and returns</h2>
+      <ul>
+        <li>If a piece doesn't fit, you may request an exchange within <b>3 days</b> of delivery.</li>
+        <li>Items must be unworn, unwashed, and returned with their original tags and packaging.</li>
+        <li>For hygiene reasons, sale items and accessories that have been worn cannot be exchanged.</li>
+        <li>The customer covers the delivery cost of an exchange unless the item we sent was faulty or wrong.</li>
+        <li>To request an exchange, contact us on <span data-wa></span>.</li>
+      </ul>
+
+      <h2>7. Using the website</h2>
+      <p>You agree not to misuse the website, including by placing fake orders, trying to access areas that are not public, or interfering with how it works. All photos, logos and text on this website belong to AZ Fashion and may not be copied or used without our permission.</p>
+
+      <h2>8. Liability</h2>
+      <p>We do our best to keep the website accurate and available, but we cannot guarantee it will always be error-free or uninterrupted. To the extent permitted by law, AZ Fashion is not liable for indirect losses arising from the use of this website. Nothing in these terms limits your rights as a consumer under the laws of Lebanon.</p>
+
+      <h2>9. Privacy</h2>
+      <p>How we handle your information is explained in our <a href="/privacy">Privacy Policy</a>.</p>
+
+      <h2>10. Changes and governing law</h2>
+      <p>We may update these terms from time to time; the version on this page applies to orders placed after it was published. These terms are governed by the laws of Lebanon.</p>
+
+      <h2>11. Contact</h2>
+      <p>Questions about these terms? Contact us on <span data-wa></span><span data-email></span>.</p>
+    </article>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    AZ.init().then((s) => {
+      const wa = "<a href=\"" + AZ.waLink("Hello AZ Fashion!") + "\" target=\"_blank\" rel=\"noopener\">WhatsApp " + AZ.esc(s.phoneDisplay) + "</a>";
+      document.querySelectorAll("[data-wa]").forEach((el) => (el.innerHTML = wa));
+      document.querySelectorAll("[data-email]").forEach((el) => (el.innerHTML = s.email ? " or by email at <a href=\"mailto:" + AZ.esc(s.email) + "\">" + AZ.esc(s.email) + "</a>" : ""));
+      document.querySelectorAll("[data-fee]").forEach((el) => (el.textContent = AZ.money(s.deliveryFee)));
+      document.querySelectorAll("[data-days]").forEach((el) => (el.textContent = s.deliveryDays));
+    });
+  </script>
+</body>
+</html>
