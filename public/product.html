@@ -54,7 +54,8 @@
 
       const sale = p.comparePrice > p.price;
       const imgs = p.images.length ? p.images : [''];
-      let size = p.sizes.length === 1 ? p.sizes[0] : '', color = p.colors.length === 1 ? p.colors[0] : '', qty = 1;
+      const soldOut = p.soldOut || [];
+      let size = p.sizes.length === 1 && !soldOut.includes(p.sizes[0]) ? p.sizes[0] : '', color = p.colors.length === 1 ? p.colors[0] : '', qty = 1;
       const fee = Number(s.deliveryFee) || 0;
 
       box.innerHTML = `
@@ -66,7 +67,7 @@
             <div class="price"><span class="now ${sale ? 'sale' : ''}">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
 
             ${p.colors.length ? `<div class="opt"><div class="top"><span>Colour: <b id="colorLbl">${esc(color || 'Choose')}</b></span></div><div class="choices" id="colors">${p.colors.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === color ? 'on' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
-            ${p.sizes.length ? `<div class="opt"><div class="top"><span>Size: <b id="sizeLbl">${esc(size || 'Choose')}</b></span><button class="link" type="button" data-sg>Size guide</button></div><div class="choices" id="sizes">${p.sizes.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === size ? 'on' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
+            ${p.sizes.length ? `<div class="opt"><div class="top"><span>Size: <b id="sizeLbl">${esc(size || 'Choose')}</b></span><button class="link" type="button" data-sg>Size guide</button></div><div class="choices" id="sizes">${p.sizes.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === size ? 'on' : ''}" ${soldOut.includes(v) ? 'disabled title="Sold out"' : ''}>${esc(v)}</button>`).join('')}</div></div>` : ''}
 
             ${p.inStock ? `
             <div class="actions">
@@ -99,7 +100,7 @@
       const pick = (boxId, lbl, set) => {
         const el = document.getElementById(boxId); if (!el) return;
         el.addEventListener('click', (e) => {
-          const b = e.target.closest('button'); if (!b) return;
+          const b = e.target.closest('button'); if (!b || b.disabled) return;
           el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
           set(b.dataset.v); document.getElementById(lbl).textContent = b.dataset.v; updateWa();
         });

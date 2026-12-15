@@ -238,6 +238,7 @@ body.has-sticky .wa-float { bottom: 88px; }
 .choices button { min-width: 54px; height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; }
 .choices button:hover { border-color: var(--ink); }
 .choices button.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+.choices button:disabled, .quick .sizes button:disabled { color: #b5aca2; background: linear-gradient(to top right, transparent calc(50% - .5px), #d8d0c6 50%, transparent calc(50% + .5px)); cursor: not-allowed; border-color: var(--line); }
 .choices.shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .actions { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin: 26px 0 10px; }

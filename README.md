@@ -3,13 +3,14 @@
 Online store for AZ Fashion (women's clothing, Lebanon) with a built-in admin dashboard.
 
 ## What's included
-- **Storefront**: Christmas-themed home page (snow, countdown, festive colours), collection, product pages, bag and checkout.
+- **Storefront**: home page with an optional Christmas look (gift ribbon, light snow), collection, product pages, bag and checkout.
 - **Checkout**: cash on delivery, USD, delivery all over Lebanon. Orders are saved to the dashboard, and the customer can then send the order to WhatsApp (+961 81 785 025) in one tap.
 - **Dashboard** (`/admin`):
   - Live visitors on the site right now (updates every few seconds), plus visitors today
   - Calendar of visitors, orders and sales for each day
   - Orders: change status (new, confirmed, delivered, cancelled) and message the customer on WhatsApp
-  - Products (CMS): add or edit photos, prices, sale price, sizes, colours, stock and featured items
+  - Products (CMS): searchable product table with filters, drag to reorder; full-page editor with drag-and-drop photos, price and compare-at price, size and colour chips, stock per size (counted down by orders, put back on cancel), Active/Draft status, duplicate and delete
+  - Homepage: edit the banner, About and help text and photos, the announcement bar and the Christmas look
   - Settings: contact details, delivery fee, announcement bar, **Christmas mode on/off**, password
 - **Privacy Policy** (`/privacy`) and **Terms of Use** (`/terms`), linked in the footer and at checkout.
 

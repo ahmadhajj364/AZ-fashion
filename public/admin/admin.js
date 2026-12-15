@@ -6,15 +6,27 @@ const money = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('e
 const TZ = 'Asia/Beirut';
 const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 const WA_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm4.5 11.96c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43l-.76-1.83c-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55 11 11 0 0 0 4.2 3.7c1.57.68 2.18.73 2.96.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg>';
+const IMG_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>';
 
 async function api(url, opts = {}) {
-  const r = await fetch(url, { headers: opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}, ...opts, body: opts.body && !(opts.body instanceof FormData) ? JSON.stringify(opts.body) : opts.body });
+  const json = opts.body && !(opts.body instanceof FormData);
+  const r = await fetch(url, { ...opts, headers: json ? { 'Content-Type': 'application/json' } : {}, body: json ? JSON.stringify(opts.body) : opts.body });
   if (r.status === 401 && !url.endsWith('/login')) { showLogin(); throw new Error('Please log in.'); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
 }
-function toast(html, ms = 4000) { const t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(html, ms = 3500) { const t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+async function uploadFiles(files) {
+  const list = [...files].filter((f) => f.type.startsWith('image/'));
+  if (!list.length) return [];
+  const fd = new FormData();
+  list.slice(0, 10).forEach((f) => fd.append('images', f));
+  toast('Uploading ' + list.length + ' photo' + (list.length > 1 ? 's' : '') + '…', 20000);
+  const { urls } = await api('/api/admin/upload', { method: 'POST', body: fd });
+  toast('Uploaded');
+  return urls;
+}
 
 // customer phone → wa.me number (assume Lebanon if no country code)
 function waNumber(phone) {
@@ -34,13 +46,21 @@ $('#loginForm').onsubmit = async (e) => {
 };
 $('#logout').onclick = async () => { await api('/api/admin/logout', { method: 'POST' }).catch(() => {}); location.reload(); };
 
-// ---------- tabs ----------
-function go(tab) {
+// ---------- navigation ----------
+const TABS = ['overview', 'orders', 'products', 'content', 'settings'];
+let view = '';
+function show(name) {
+  view = name;
+  const tab = name === 'product' ? 'products' : name;
   $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  $$('[data-view]').forEach((v) => (v.hidden = v.dataset.view !== tab));
-  ({ overview: loadStats, orders: loadOrders, products: loadProducts, settings: loadSettings })[tab]();
-  history.replaceState(null, '', '#' + tab);
+  $$('[data-view]').forEach((v) => (v.hidden = v.dataset.view !== name));
   scrollTo(0, 0);
+}
+function go(tab) {
+  if (!leaveEditor()) return;
+  show(tab);
+  ({ overview: loadStats, orders: loadOrders, products: loadProducts, content: loadContent, settings: loadSettings })[tab]().catch((x) => toast(esc(x.message)));
+  history.replaceState(null, '', '#' + tab);
 }
 $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
 
@@ -54,15 +74,16 @@ function connectLive() {
     const el = $('#kLive');
     if (el.textContent !== String(d.live)) { el.textContent = d.live; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     $('#kToday').textContent = d.today;
-    const names = { '/': 'Home', '/product': 'Product page', '/bag': 'Bag / checkout', '/privacy': 'Privacy', '/terms': 'Terms' };
+    const names = { '/': 'Homepage', '/product': 'Product page', '/bag': 'Checkout', '/privacy': 'Privacy', '/terms': 'Terms' };
     $('#kPages').innerHTML = Object.entries(d.pages).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p, n]) => `<li><span>${esc(names[p] || p)}</span><span>${n}</span></li>`).join('');
   });
   es.addEventListener('order', (e) => {
     const o = JSON.parse(e.data);
-    toast(`🎉 New order <b>#${o.number}</b> from ${esc(o.name)} — ${money(o.total)}`, 8000);
+    toast(`New order <b>#${o.number}</b> from ${esc(o.name)} — ${money(o.total)}`, 8000);
     try { new Audio('data:audio/wav;base64,UklGRlQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YTAAAACAgICAgICAgP////+AgICAgICAgP////+AgICAgICAgP////+AgICAgICAgP////+AgA==').play(); } catch {}
-    loadStats();
-    if (!$('[data-view="orders"]').hidden) loadOrders();
+    refreshPill();
+    if (view === 'overview') loadStats();
+    if (view === 'orders') loadOrders();
   });
 }
 
@@ -73,11 +94,11 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 async function loadStats() {
   stats = await api('/api/admin/stats?month=' + month);
   const t = stats.days[stats.today] || {};
-  if (month === stats.today.slice(0, 7)) { $('#kToday').textContent = t.visitors || 0; }
+  $('#kToday').textContent = t.visitors || 0;
   $('#kViews').textContent = `${t.views || 0} page views today`;
   $('#kOrders').textContent = stats.totals.orders;
   $('#kRev').textContent = money(stats.totals.revenue);
-  $('#kNew').textContent = stats.newOrders ? `${stats.newOrders} waiting for confirmation` : 'All orders handled ✓';
+  $('#kNew').textContent = stats.newOrders ? `${stats.newOrders} waiting for confirmation` : 'All orders handled';
   $('#newPill').textContent = stats.newOrders || '';
   drawCal();
   drawDay();
@@ -86,7 +107,7 @@ async function loadStats() {
 function drawCal() {
   const [y, m] = month.split('-').map(Number);
   $('#calTitle').textContent = `${MONTHS[m - 1]} ${y}`;
-  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); // 0 = Sunday
+  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const offset = (first + 6) % 7; // weeks start Monday
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const max = Math.max(1, ...Object.values(stats.days).map((d) => d.visitors));
@@ -95,12 +116,12 @@ function drawCal() {
   for (let d = 1; d <= days; d++) {
     const key = `${month}-${String(d).padStart(2, '0')}`;
     const s = stats.days[key] || { visitors: 0, orders: 0, revenue: 0 };
-    const heat = s.visitors ? 0.12 + 0.55 * (s.visitors / max) : 0;
-    const cls = ['day', key === stats.today && 'today', key === selDay && 'sel', key > stats.today && 'future', m === 12 && (d === 24 || d === 25) && 'xmas'].filter(Boolean).join(' ');
-    html += `<button class="${cls}" data-d="${key}" style="${heat ? `background:rgba(214,189,136,${heat.toFixed(2)})` : ''}">
+    const heat = s.visitors ? 0.15 + 0.6 * (s.visitors / max) : 0;
+    const cls = ['day', key === stats.today && 'today', key === selDay && 'sel', key > stats.today && 'future'].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-d="${key}" style="${heat ? `background:rgba(214,200,176,${heat.toFixed(2)})` : ''}">
       <span class="n">${d}</span>
-      ${s.visitors ? `<span class="v">👁 ${s.visitors}<span> visitors</span></span>` : ''}
-      ${s.orders ? `<span class="o">● ${s.orders}<span> order${s.orders > 1 ? 's' : ''}</span></span>` : ''}
+      ${s.visitors ? `<span class="v">${s.visitors}<span> visitors</span></span>` : ''}
+      ${s.orders ? `<span class="o">${s.orders}<span> order${s.orders > 1 ? 's' : ''}</span></span>` : ''}
     </button>`;
   }
   $('#cal').innerHTML = html;
@@ -108,8 +129,7 @@ function drawCal() {
 $('#cal').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; selDay = b.dataset.d; drawCal(); drawDay(); };
 function shiftMonth(n) {
   const [y, m] = month.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  month = d.toISOString().slice(0, 7);
+  month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
   loadStats();
 }
 $('#prev').onclick = () => shiftMonth(-1);
@@ -122,127 +142,387 @@ async function drawDay() {
   p.innerHTML = `<h3>${label}</h3><div class="stats"><div><b>${s.visitors}</b><span>Visitors</span></div><div><b>${s.orders}</b><span>Orders</span></div><div><b>${money(s.revenue)}</b><span>Sales</span></div></div><div id="dayOrders" class="empty" style="padding:12px 0">Loading…</div>`;
   const list = await api('/api/admin/orders?day=' + selDay);
   $('#dayOrders').outerHTML = list.length
-    ? `<div style="display:grid;gap:8px">${list.map((o) => `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">#${o.number} · ${esc(o.customer.name)}</b><span class="st-${o.status}">${o.status}</span></div><div style="color:var(--muted);font-size:13px">${o.items.map((i) => esc(i.name) + ' ×' + i.qty).join(', ')} — ${money(o.total)}</div></div>`).join('')}</div><button class="btn ghost block" style="margin-top:12px" onclick="go('orders')">Manage orders</button>`
+    ? `<div style="display:grid;gap:8px">${list.map((o) => `<div class="dayorder"><div><span>#${o.number} · ${esc(o.customer.name)}</span><span class="st-${o.status}">${o.status[0].toUpperCase() + o.status.slice(1)}</span></div><div>${o.items.map((i) => esc(i.name) + ' × ' + i.qty).join(', ')} — ${money(o.total)}</div></div>`).join('')}</div><button class="btn ghost block" style="margin-top:12px" onclick="go('orders')">Manage orders</button>`
     : '<p class="empty" style="padding:12px 0">No orders on this day.</p>';
 }
 
 // ---------- orders ----------
 let oFilter = '';
-$('#oTabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; oFilter = b.dataset.s; $$('#oTabs button').forEach((x) => x.classList.toggle('active', x === b)); loadOrders(); };
+$('#oTabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; oFilter = b.dataset.s; $$('#oTabs button').forEach((x) => x.classList.toggle('on', x === b)); loadOrders(); };
 async function loadOrders() {
   const list = await api('/api/admin/orders' + (oFilter ? '?status=' + oFilter : ''));
   const box = $('#orders');
-  if (!list.length) { box.innerHTML = '<p class="empty">No orders here yet.</p>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="card empty">No orders here yet.</div>'; return; }
   box.innerHTML = list.map((o) => {
     const c = o.customer;
     const when = new Date(o.createdAt).toLocaleString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const msg = `Hello ${c.name.split(' ')[0]}! This is AZ Fashion 🎄 Thank you for your order #${o.number} (${money(o.total)}, cash on delivery). We're confirming it now and will deliver to ${c.city} soon.`;
+    const msg = `Hello ${c.name.split(' ')[0]}! This is AZ Fashion. Thank you for your order #${o.number} (${money(o.total)}, cash on delivery). We're confirming it now and will deliver to ${c.city} soon.`;
     return `<div class="order ${o.status === 'new' ? 'new' : ''}">
       <div>
         <h4>#${o.number} · ${esc(c.name)}</h4>
         <div class="meta">${when}<br><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br>${esc(c.address)}, ${esc(c.city)}, ${esc(c.region)}${c.notes ? `<br><i>“${esc(c.notes)}”</i>` : ''}</div>
       </div>
       <div>
-        <ul>${o.items.map((i) => `<li>${esc(i.name)}${[i.size, i.color].filter(Boolean).length ? ` <span style="color:var(--muted)">(${[i.size, i.color].filter(Boolean).map(esc).join(', ')})</span>` : ''} × ${i.qty} — ${money(i.price * i.qty)}</li>`).join('')}</ul>
-        <div class="tot">Total ${money(o.total)} <span style="color:var(--muted);font-weight:400;font-size:13px">(incl. ${o.delivery ? money(o.delivery) : 'free'} delivery · cash on delivery)</span></div>
+        <ul>${o.items.map((i) => `<li>${esc(i.name)}${[i.size, i.color].filter(Boolean).length ? ` <span class="muted">(${[i.size, i.color].filter(Boolean).map(esc).join(', ')})</span>` : ''} × ${i.qty} — ${money(i.price * i.qty)}</li>`).join('')}</ul>
+        <div class="tot">Total ${money(o.total)} <span class="muted" style="font-size:13px">(incl. ${o.delivery ? money(o.delivery) : 'free'} delivery · cash on delivery)</span></div>
       </div>
       <div class="acts">
-        <select class="status st-${o.status}" data-id="${o.id}">${['new', 'confirmed', 'delivered', 'cancelled'].map((s) => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select>
+        <select class="in status st-${o.status}" data-id="${o.id}" aria-label="Order status">${['new', 'confirmed', 'delivered', 'cancelled'].map((s) => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select>
         <a class="btn wa sm" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${WA_ICON} WhatsApp customer</a>
         <button class="btn danger sm" data-del="${o.id}">Delete</button>
       </div>
     </div>`;
   }).join('');
-  $$('.status', box).forEach((s) => (s.onchange = async () => { await api('/api/admin/orders/' + s.dataset.id, { method: 'PATCH', body: { status: s.value } }); toast('Order updated'); loadOrders(); refreshPill(); }));
+  $$('.status', box).forEach((s) => (s.onchange = async () => {
+    await api('/api/admin/orders/' + s.dataset.id, { method: 'PATCH', body: { status: s.value } });
+    toast(s.value === 'cancelled' ? 'Order cancelled — stock put back' : 'Order updated'); loadOrders(); refreshPill();
+  }));
   $$('[data-del]', box).forEach((b) => (b.onclick = async () => { if (!confirm('Delete this order permanently?')) return; await api('/api/admin/orders/' + b.dataset.del, { method: 'DELETE' }); loadOrders(); refreshPill(); }));
 }
 async function refreshPill() { const s = await api('/api/admin/stats?month=' + todayKey().slice(0, 7)); $('#newPill').textContent = s.newOrders || ''; }
 
-// ---------- products ----------
-let products = [], editing = null, images = [];
-async function loadProducts() {
-  products = await api('/api/products');
-  $('#cats').innerHTML = [...new Set(products.map((p) => p.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('');
-  $('#plist').innerHTML = products.length ? products.map((p) => `
-    <div class="pcard">
-      <div class="img">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : ''}<div class="tags">${!p.inStock ? '<span class="tag red">Sold out</span>' : ''}${p.featured ? '<span class="tag gold">Featured</span>' : ''}${p.comparePrice > p.price ? '<span class="tag">Sale</span>' : ''}</div></div>
-      <div class="body">
-        <b>${esc(p.name)}</b>
-        <span>${esc(p.category || 'No category')} · ${money(p.price)}${p.comparePrice > p.price ? ` <s>${money(p.comparePrice)}</s>` : ''}</span>
-        <span>${p.sizes.length ? 'Sizes ' + p.sizes.map(esc).join(', ') : ''}</span>
-        <div class="acts"><button class="btn ghost sm" data-edit="${p.id}">Edit</button><button class="btn ghost sm" data-stock="${p.id}">${p.inStock ? 'Mark sold out' : 'Back in stock'}</button></div>
-      </div>
-    </div>`).join('') : '<p class="empty">No products yet. Click “Add product” to create the first one.</p>';
-  $$('[data-edit]').forEach((b) => (b.onclick = () => openProduct(products.find((p) => p.id === b.dataset.edit))));
-  $$('[data-stock]').forEach((b) => (b.onclick = async () => { const p = products.find((x) => x.id === b.dataset.stock); await api('/api/admin/products/' + p.id, { method: 'PUT', body: { ...p, inStock: !p.inStock } }); loadProducts(); }));
+// ---------- products: list ----------
+let products = [];
+const pf = { tab: 'all', q: '', cat: '' };
+const keysOf = (p) => (p.sizes.length ? p.sizes : ['_']);
+const totalStock = (p) => keysOf(p).reduce((n, k) => n + (parseInt(p.stock?.[k], 10) || 0), 0);
+const isOut = (p) => !p.inStock || (p.trackStock && totalStock(p) === 0);
+function inventory(p) {
+  if (!p.inStock) return '<span class="inv out">Marked sold out</span>';
+  if (!p.trackStock) return '<span class="inv off">Not tracked</span>';
+  const total = totalStock(p);
+  if (!total) return '<span class="inv out">Sold out</span>';
+  const outs = p.sizes.filter((s) => !(parseInt(p.stock?.[s], 10) > 0));
+  return `<span class="inv ${outs.length ? 'low' : ''}">${total} in stock${p.sizes.length > 1 ? ` · ${p.sizes.length} sizes` : ''}${outs.length ? ` · ${outs.map(esc).join(', ')} sold out` : ''}</span>`;
 }
-$('#addProduct').onclick = () => openProduct(null);
+const statusBadge = (p) => (p.status === 'draft' ? '<span class="badge">Draft</span>' : '<span class="badge green">Active</span>');
+const cats = () => [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
 
-function openProduct(p) {
-  editing = p;
-  const f = $('#pForm');
-  f.reset();
-  $('#pTitle').textContent = p ? 'Edit product' : 'Add product';
-  $('#pDelete').hidden = !p;
-  $('#pErr').textContent = '';
-  images = p ? [...p.images] : [];
-  if (p) {
-    for (const k of ['name', 'price', 'comparePrice', 'category', 'description']) f[k].value = p[k] || '';
-    f.sizes.value = p.sizes.join(', ');
-    f.colors.value = p.colors.join(', ');
-    f.inStock.checked = p.inStock;
-    f.featured.checked = p.featured;
-  }
-  drawImgs();
-  $('#modal').hidden = false;
-  f.name.focus();
+async function loadProducts() {
+  products = await api('/api/admin/products');
+  const c = cats();
+  $('#pCat').innerHTML = '<option value="">All categories</option>' + c.map((x) => `<option ${x === pf.cat ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  if (!c.includes(pf.cat)) pf.cat = '';
+  $('#cats').innerHTML = c.map((x) => `<option value="${esc(x)}">`).join('');
+  drawProducts();
 }
-function drawImgs() {
-  $('#pImgs').innerHTML = images.map((u, i) => `<div class="im"><img src="${esc(u)}" alt="">${i === 0 ? '<span class="main">Main</span>' : ''}<div class="b">${i ? `<button type="button" data-first="${i}">Make main</button>` : '<span></span>'}<button type="button" data-rm="${i}">✕</button></div></div>`).join('')
-    + `<label class="upload">+ Add photos<input type="file" accept="image/*" multiple id="pFile"></label>`;
-  $$('[data-rm]', $('#pImgs')).forEach((b) => (b.onclick = () => { images.splice(+b.dataset.rm, 1); drawImgs(); }));
-  $$('[data-first]', $('#pImgs')).forEach((b) => (b.onclick = () => { images.unshift(images.splice(+b.dataset.first, 1)[0]); drawImgs(); }));
-  $('#pFile').onchange = async (e) => {
-    const fd = new FormData();
-    [...e.target.files].forEach((file) => fd.append('images', file));
-    $('#pErr').textContent = 'Uploading…';
-    try { const { urls } = await api('/api/admin/upload', { method: 'POST', body: fd }); images.push(...urls); $('#pErr').textContent = ''; drawImgs(); }
-    catch (x) { $('#pErr').textContent = x.message; }
+function drawProducts() {
+  const active = products.filter((p) => p.status !== 'draft').length;
+  $('#pCount').textContent = products.length ? `${products.length} product${products.length > 1 ? 's' : ''} · ${active} on the website` : 'Add, price and manage everything in the shop.';
+  const q = pf.q.trim().toLowerCase();
+  const list = products.filter((p) =>
+    (pf.tab === 'all' || (pf.tab === 'active' && p.status !== 'draft') || (pf.tab === 'draft' && p.status === 'draft') || (pf.tab === 'out' && isOut(p))) &&
+    (!pf.cat || p.category === pf.cat) &&
+    (!q || [p.name, p.category, p.sku, ...p.colors].join(' ').toLowerCase().includes(q)));
+  const canDrag = pf.tab === 'all' && !q && !pf.cat && products.length > 1;
+  $('#dragHint').hidden = !canDrag;
+  $('.ptable th.h').hidden = !canDrag;
+  if (!products.length) { $('#pRows').innerHTML = '<tr><td colspan="7" class="empty">No products yet. Click <b>Add product</b> to create the first one.</td></tr>'; return; }
+  if (!list.length) { $('#pRows').innerHTML = '<tr><td colspan="7" class="empty">No products match.</td></tr>'; return; }
+  $('#pRows').innerHTML = list.map((p) => `<tr data-id="${p.id}">
+    ${canDrag ? '<td class="h"><span class="handle" draggable="true" title="Drag to reorder">⋮⋮</span></td>' : ''}
+    <td class="p" ${canDrag ? '' : 'colspan="2"'}><div class="prod">${p.images[0] ? `<img class="thumb" src="${esc(p.images[0])}" alt="" loading="lazy">` : `<span class="thumb">${IMG_ICON}</span>`}<div><b>${esc(p.name)}</b><small>${[p.sku, p.colors.join(', ')].filter(Boolean).map(esc).join(' · ')}</small></div></div></td>
+    <td class="s">${statusBadge(p)}</td>
+    <td class="i">${inventory(p)}</td>
+    <td class="cat">${esc(p.category) || '<span class="muted">—</span>'}</td>
+    <td class="pr num price">${money(p.price)}${p.comparePrice > p.price ? `<s>${money(p.comparePrice)}</s>` : ''}</td>
+    <td class="m num"><button class="more" data-more="${p.id}" aria-label="More actions">⋯</button></td>
+  </tr>`).join('');
+}
+$('#pTabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pf.tab = b.dataset.f; $$('#pTabs button').forEach((x) => x.classList.toggle('on', x === b)); drawProducts(); };
+$('#pSearch').oninput = (e) => { pf.q = e.target.value; drawProducts(); };
+$('#pCat').onchange = (e) => { pf.cat = e.target.value; drawProducts(); };
+$('#addProduct').onclick = () => openEditor(null);
+$('#pRows').addEventListener('click', (e) => {
+  const more = e.target.closest('[data-more]');
+  if (more) { e.stopPropagation(); return openMenu(more, products.find((p) => p.id === more.dataset.more)); }
+  if (e.target.closest('.handle')) return;
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openEditor(products.find((p) => p.id === tr.dataset.id));
+});
+
+// drag rows to set the order in the shop
+let dragRow = null;
+$('#pRows').addEventListener('dragstart', (e) => { dragRow = e.target.closest('tr'); if (!dragRow) return; dragRow.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragRow.dataset.id); try { e.dataTransfer.setDragImage(dragRow, 20, 20); } catch {} });
+$('#pRows').addEventListener('dragover', (e) => {
+  if (!dragRow) return;
+  e.preventDefault();
+  const tr = e.target.closest('tr[data-id]');
+  $$('#pRows .drop-above').forEach((x) => x.classList.remove('drop-above'));
+  if (tr && tr !== dragRow) tr.classList.add('drop-above');
+});
+$('#pRows').addEventListener('drop', async (e) => {
+  if (!dragRow) return;
+  e.preventDefault();
+  const tr = e.target.closest('tr[data-id]');
+  if (tr && tr !== dragRow) tr.before(dragRow);
+  else if (!tr) $('#pRows').append(dragRow);
+  const ids = $$('#pRows tr[data-id]').map((r) => r.dataset.id);
+  products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  await api('/api/admin/products-order', { method: 'PUT', body: { ids } });
+  toast('Order saved — the shop now shows products in this order');
+});
+$('#pRows').addEventListener('dragend', () => { dragRow?.classList.remove('dragging'); dragRow = null; $$('#pRows .drop-above').forEach((x) => x.classList.remove('drop-above')); });
+
+// "⋯" menu
+function openMenu(btn, p) {
+  const m = $('#menu');
+  m.innerHTML = `<button data-a="edit">Edit</button><button data-a="dup">Duplicate</button><button data-a="status">${p.status === 'draft' ? 'Publish (make active)' : 'Hide (make draft)'}</button><button data-a="stock">${p.inStock ? 'Mark as sold out' : 'Mark as available'}</button><button data-a="view">View on website</button><button data-a="del" class="red">Delete</button>`;
+  m.hidden = false;
+  const r = btn.getBoundingClientRect();
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+  m.onclick = async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    m.hidden = true;
+    try {
+      if (a === 'edit') openEditor(p);
+      if (a === 'view') open('/product?id=' + p.id, '_blank');
+      if (a === 'dup') { const c = await api('/api/admin/products', { method: 'POST', body: { ...p, name: p.name + ' (copy)', status: 'draft' } }); toast('Copy created as a draft'); await loadProducts(); openEditor(products.find((x) => x.id === c.id)); }
+      if (a === 'status') { await api('/api/admin/products/' + p.id, { method: 'PUT', body: { ...p, status: p.status === 'draft' ? 'active' : 'draft' } }); toast(p.status === 'draft' ? 'Product is now on the website' : 'Product hidden from the website'); loadProducts(); }
+      if (a === 'stock') { await api('/api/admin/products/' + p.id, { method: 'PUT', body: { ...p, inStock: !p.inStock } }); loadProducts(); }
+      if (a === 'del' && confirm(`Delete "${p.name}"? This cannot be undone.`)) { await api('/api/admin/products/' + p.id, { method: 'DELETE' }); toast('Product deleted'); loadProducts(); }
+    } catch (x) { toast(esc(x.message)); }
   };
 }
-$$('[data-close]').forEach((b) => (b.onclick = () => ($('#modal').hidden = true)));
-$('#modal').onclick = (e) => { if (e.target.id === 'modal') $('#modal').hidden = true; };
+document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
+addEventListener('scroll', () => ($('#menu').hidden = true), { passive: true });
+
+// ---------- products: editor ----------
+let editing = null, d = null, dirty = false;
+const blank = () => ({ name: '', description: '', price: '', comparePrice: '', category: '', sizes: [], colors: [], images: [], inStock: true, featured: false, status: 'active', sku: '', trackStock: false, stock: {} });
+
+function openEditor(p) {
+  if (view === 'product' && !leaveEditor()) return;
+  editing = p;
+  d = p ? JSON.parse(JSON.stringify({ ...blank(), ...p })) : blank();
+  if (!d.comparePrice) d.comparePrice = '';
+  const f = $('#pForm');
+  $('#fName').value = d.name; $('#fDesc').value = d.description; $('#fPrice').value = d.price; $('#fCompare').value = d.comparePrice;
+  $('#fCat').value = d.category; $('#fSku').value = d.sku; $('#fStatus').value = d.status;
+  $('#fFeatured').checked = d.featured; $('#fInStock').checked = d.inStock; $('#fTrack').checked = d.trackStock;
+  $('#pTitle').textContent = p ? p.name : 'Add product';
+  $('#pDelete').hidden = !p;
+  $('#pView').hidden = !p || p.status === 'draft';
+  if (p) $('#pView').href = '/product?id=' + p.id;
+  if (!products.length) loadProducts();
+  drawCatPick(); drawImgs(); drawChips('sizes'); drawChips('colors'); drawStock(); drawSale(); drawBadge(); drawPreview();
+  dirty = false;
+  show('product');
+  history.replaceState(null, '', '#products');
+  if (!p) setTimeout(() => $('#fName').focus(), 50);
+  f.scrollTop = 0;
+}
+function leaveEditor() {
+  if (view !== 'product' || !dirty) return true;
+  if (!confirm('You have unsaved changes. Leave without saving?')) return false;
+  dirty = false;
+  return true;
+}
+addEventListener('beforeunload', (e) => { if (view === 'product' && dirty) { e.preventDefault(); e.returnValue = ''; } });
+$('#pBack').onclick = () => go('products');
+const touch = () => { dirty = true; drawPreview(); };
+
+// plain fields
+for (const [id, key] of [['fName', 'name'], ['fDesc', 'description'], ['fPrice', 'price'], ['fCompare', 'comparePrice'], ['fSku', 'sku']]) {
+  $('#' + id).addEventListener('input', (e) => { d[key] = e.target.value; if (key.includes('rice')) drawSale(); touch(); });
+}
+$('#fCat').addEventListener('input', (e) => { d.category = e.target.value; drawCatPick(); touch(); });
+$('#fStatus').onchange = (e) => { d.status = e.target.value; drawBadge(); touch(); };
+$('#fFeatured').onchange = (e) => { d.featured = e.target.checked; touch(); };
+$('#fInStock').onchange = (e) => { d.inStock = e.target.checked; drawBadge(); touch(); };
+$('#fTrack').onchange = (e) => { d.trackStock = e.target.checked; drawStock(); drawBadge(); touch(); };
+
+function drawBadge() {
+  const b = $('#pBadge');
+  if (d.status === 'draft') { b.className = 'badge'; b.textContent = 'Draft'; }
+  else if (!d.inStock || (d.trackStock && totalStock(d) === 0)) { b.className = 'badge red'; b.textContent = 'Sold out'; }
+  else { b.className = 'badge green'; b.textContent = 'Active'; }
+}
+function drawSale() {
+  const p = Number(d.price), c = Number(d.comparePrice);
+  $('#saleHint').innerHTML = c > p && p > 0
+    ? `Shown on the website as a sale: <b>${money(p)}</b> <s>${money(c)}</s> — ${Math.round((1 - p / c) * 100)}% off.`
+    : 'To show a sale, enter the old price as the compare-at price.';
+}
+function drawCatPick() {
+  $('#catPick').innerHTML = cats().map((c) => `<button type="button" class="${c === d.category ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+}
+$('#catPick').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; d.category = b.dataset.cat; $('#fCat').value = d.category; drawCatPick(); touch(); };
+
+// chips (sizes / colours)
+function drawChips(key) {
+  const box = $(key === 'sizes' ? '#sizeChips' : '#colorChips');
+  box.innerHTML = d[key].map((v, i) => `<span class="chip">${esc(v)}<button type="button" data-i="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join('')
+    + `<input type="text" placeholder="${key === 'sizes' ? 'Type a size and press Enter' : 'Type a colour and press Enter'}" aria-label="Add ${key === 'sizes' ? 'size' : 'colour'}">`;
+  const input = $('input', box);
+  const add = (raw) => {
+    const vals = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    let added = false;
+    for (const v of vals) if (!d[key].some((x) => x.toLowerCase() === v.toLowerCase()) && d[key].length < 30) { d[key].push(v.slice(0, 40)); added = true; }
+    if (added) { if (key === 'sizes') drawStock(); drawChips(key); touch(); $('input', box).focus(); }
+  };
+  input.onkeydown = (e) => {
+    if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) { e.preventDefault(); add(input.value); }
+    else if (e.key === 'Enter') e.preventDefault();
+    else if (e.key === 'Backspace' && !input.value && d[key].length) { d[key].pop(); if (key === 'sizes') drawStock(); drawChips(key); touch(); $('input', box).focus(); }
+  };
+  input.onblur = () => input.value.trim() && add(input.value);
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-i]');
+    if (b) { d[key].splice(+b.dataset.i, 1); if (key === 'sizes') drawStock(); drawChips(key); touch(); return; }
+    if (e.target === box) input.focus();
+  };
+}
+$('.presets').onclick = (e) => {
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  d.sizes = b.dataset.preset.split(','); drawChips('sizes'); drawStock(); touch();
+};
+
+// stock per size
+function drawStock() {
+  const box = $('#stockBox');
+  if (!d.trackStock) { box.innerHTML = ''; return; }
+  const rows = keysOf(d);
+  box.innerHTML = `<table class="stock"><thead><tr><th>${d.sizes.length ? 'Size' : 'Product'}</th><th>Pieces available</th></tr></thead><tbody>
+    ${rows.map((k) => `<tr><td>${k === '_' ? 'All' : esc(k)}</td><td><input class="in" type="number" min="0" step="1" inputmode="numeric" data-k="${esc(k)}" value="${parseInt(d.stock[k], 10) || 0}"></td></tr>`).join('')}
+    ${rows.length > 1 ? `<tr class="tot"><td>Total</td><td style="text-align:right;padding-right:22px" id="stockTot">${totalStock(d)}</td></tr>` : ''}
+  </tbody></table>`;
+  $$('input[data-k]', box).forEach((i) => (i.oninput = () => {
+    d.stock[i.dataset.k] = Math.max(0, parseInt(i.value, 10) || 0);
+    if ($('#stockTot')) $('#stockTot').textContent = totalStock(d);
+    drawBadge(); touch();
+  }));
+}
+
+// photos: upload (click or drop files), drag to reorder, remove
+function drawImgs() {
+  const box = $('#pImgs');
+  box.className = 'imgs' + (d.images.length ? '' : ' none');
+  box.innerHTML = d.images.map((u, i) => `<div class="im" draggable="true" data-i="${i}"><img src="${esc(u)}" alt="">${i === 0 ? '<span class="main">Main photo</span>' : ''}<button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">✕</button></div>`).join('')
+    + `<div class="drop" role="button" tabindex="0"><div><b>${d.images.length ? 'Add more' : 'Add photos'}</b>or drag them here</div></div>`;
+}
+$('#pImgs').addEventListener('click', (e) => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { d.images.splice(+rm.dataset.rm, 1); drawImgs(); touch(); return; }
+  if (e.target.closest('.drop')) $('#pFile').click();
+});
+$('#pImgs').addEventListener('keydown', (e) => { if (e.target.closest('.drop') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#pFile').click(); } });
+$('#pFile').onchange = async (e) => { await addPhotos(e.target.files); e.target.value = ''; };
+async function addPhotos(files) {
+  try { const urls = await uploadFiles(files); if (urls.length) { d.images.push(...urls); d.images = d.images.slice(0, 10); drawImgs(); touch(); } }
+  catch (x) { toast(esc(x.message)); }
+}
+let dragImg = null;
+const media = $('#media');
+media.addEventListener('dragstart', (e) => { const im = e.target.closest('.im'); if (!im) return; dragImg = +im.dataset.i; im.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'img'); });
+media.addEventListener('dragend', () => { dragImg = null; $$('#pImgs .dragging, #pImgs .over').forEach((x) => x.classList.remove('dragging', 'over')); });
+media.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  if (dragImg === null) { media.classList.add('hot'); return; }
+  $$('#pImgs .over').forEach((x) => x.classList.remove('over'));
+  e.target.closest('.im')?.classList.add('over');
+});
+media.addEventListener('dragleave', (e) => { if (!media.contains(e.relatedTarget)) media.classList.remove('hot'); });
+media.addEventListener('drop', (e) => {
+  e.preventDefault();
+  media.classList.remove('hot');
+  if (dragImg === null) { if (e.dataTransfer.files.length) addPhotos(e.dataTransfer.files); return; }
+  const target = e.target.closest('.im');
+  if (target && +target.dataset.i !== dragImg) {
+    const [moved] = d.images.splice(dragImg, 1);
+    d.images.splice(+target.dataset.i, 0, moved);
+    drawImgs(); touch();
+  }
+});
+
+function drawPreview() {
+  const p = Number(d.price), c = Number(d.comparePrice);
+  $('#pPreview').innerHTML = `<div class="card-h"><h2>How it looks in the shop</h2></div>
+    <div class="pv-img">${d.images[0] ? `<img src="${esc(d.images[0])}" alt="">` : ''}</div>
+    <b>${esc(d.name) || '<span class="muted">Product title</span>'}</b>
+    <div class="pv-price">${p ? (c > p ? `<span class="sale">${money(p)}</span><s>${money(c)}</s>` : money(p)) : '<span class="muted">$0</span>'}</div>`;
+}
+
 $('#pForm').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target;
-  const body = { name: f.name.value, price: f.price.value, comparePrice: f.comparePrice.value, category: f.category.value, description: f.description.value, sizes: f.sizes.value, colors: f.colors.value, inStock: f.inStock.checked, featured: f.featured.checked, images };
-  if (!body.name.trim()) return ($('#pErr').textContent = 'Please give the product a name.');
-  if (!(Number(body.price) > 0)) return ($('#pErr').textContent = 'Please enter a price.');
+  if (!d.name.trim()) { toast('Please give the product a title'); $('#fName').focus(); return; }
+  if (!(Number(d.price) > 0)) { toast('Please enter a price'); $('#fPrice').focus(); return; }
+  if (d.status === 'active' && !d.images.length && !confirm('This product has no photo yet. Save it anyway?')) return;
+  const stock = {};
+  for (const k of keysOf(d)) stock[k] = parseInt(d.stock[k], 10) || 0;
+  const body = { ...d, stock };
+  $$('#pForm button[type=submit], #pSave').forEach((b) => (b.disabled = true));
   try {
-    await api('/api/admin/products' + (editing ? '/' + editing.id : ''), { method: editing ? 'PUT' : 'POST', body });
-    $('#modal').hidden = true; toast(editing ? 'Product saved' : 'Product added — it is live on the website'); loadProducts();
-  } catch (x) { $('#pErr').textContent = x.message; }
+    const saved = await api('/api/admin/products' + (editing ? '/' + editing.id : ''), { method: editing ? 'PUT' : 'POST', body });
+    toast(editing ? 'Saved' : saved.status === 'draft' ? 'Product saved as a draft' : 'Product added — it is live on the website');
+    dirty = false;
+    await loadProducts();
+    openEditor(products.find((x) => x.id === saved.id));
+  } catch (x) { toast(esc(x.message)); }
+  finally { $$('#pForm button[type=submit], #pSave').forEach((b) => (b.disabled = false)); }
 };
 $('#pDelete').onclick = async () => {
-  if (!editing || !confirm(`Delete "${editing.name}" from the shop?`)) return;
+  if (!editing || !confirm(`Delete "${editing.name}"? This cannot be undone.`)) return;
   await api('/api/admin/products/' + editing.id, { method: 'DELETE' });
-  $('#modal').hidden = true; toast('Product deleted'); loadProducts();
+  dirty = false; toast('Product deleted'); go('products');
+};
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's' && view === 'product') { e.preventDefault(); $('#pForm').requestSubmit(); }
+  if (e.key === 'Escape') $('#menu').hidden = true;
+});
+
+// ---------- homepage content ----------
+let content = {};
+async function loadContent() {
+  const s = await api('/api/admin/settings');
+  content = { ...(s.content || {}) };
+  const f = $('#cForm');
+  $$('[data-def]', f).forEach((i) => { i.placeholder = i.dataset.def; i.value = content[i.name] || ''; });
+  f.announcement.value = s.announcement || '';
+  f.christmasMode.checked = !!s.christmasMode;
+  $('#cErr').textContent = '';
+  drawPicks();
+}
+function drawPicks() {
+  $$('#cForm [data-img]').forEach((box) => {
+    const k = box.dataset.img, u = content[k];
+    box.innerHTML = `<div class="ph">${u ? `<img src="${esc(u)}" alt="">` : ''}</div><div class="acts">
+      <button type="button" class="btn ghost sm" data-up="${k}">${u ? 'Change photo' : 'Upload photo'}</button>
+      ${u ? `<button type="button" class="btn ghost sm" data-auto="${k}">Use automatic photo</button>` : '<small>Automatic: uses a photo from your products.</small>'}
+      <input type="file" accept="image/*" hidden data-file="${k}"></div>`;
+  });
+}
+$('#cForm').addEventListener('click', (e) => {
+  const up = e.target.closest('[data-up]'); if (up) return $(`[data-file="${up.dataset.up}"]`).click();
+  const auto = e.target.closest('[data-auto]'); if (auto) { delete content[auto.dataset.auto]; drawPicks(); }
+});
+$('#cForm').addEventListener('change', async (e) => {
+  const k = e.target.dataset?.file; if (!k) return;
+  try { const [u] = await uploadFiles(e.target.files); if (u) { content[k] = u; drawPicks(); } } catch (x) { toast(esc(x.message)); }
+});
+$('#cForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const c = {};
+  $$('[data-def]', f).forEach((i) => { if (i.value.trim()) c[i.name] = i.value.trim(); });
+  for (const k of ['heroImage', 'aboutImage']) if (content[k]) c[k] = content[k];
+  try { await api('/api/admin/settings', { method: 'PUT', body: { content: c, announcement: f.announcement.value, christmasMode: f.christmasMode.checked } }); toast('Homepage saved — <a href="/" target="_blank" style="color:#fff">view it</a>', 5000); loadContent(); }
+  catch (x) { $('#cErr').textContent = x.message; }
 };
 
 // ---------- settings ----------
 async function loadSettings() {
   const s = await api('/api/admin/settings');
   const f = $('#setForm');
-  for (const [k, v] of Object.entries(s)) if (f[k]) f[k].type === 'checkbox' ? (f[k].checked = !!v) : (f[k].value = v);
+  for (const [k, v] of Object.entries(s)) if (f[k] && typeof v !== 'object') f[k].value = v;
   f.newPassword.value = '';
   $('#setErr').textContent = '';
-  $('#pixelStatus').innerHTML = [['Meta', s.metaPixelId], ['TikTok', s.tiktokPixelId], ['Google', s.googleTagId]].map(([n, v]) => `<span class="${v ? 'on' : ''}">${n} pixel: ${v ? 'active ✓' : 'off'}</span>`).join('');
+  $('#pixelStatus').innerHTML = [['Meta', s.metaPixelId], ['TikTok', s.tiktokPixelId], ['Google', s.googleTagId]].map(([n, v]) => `<span class="badge ${v ? 'green' : ''}">${n} ${v ? 'on' : 'off'}</span>`).join('');
 }
 $('#setForm').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target;
-  const body = Object.fromEntries(new FormData(f));
-  body.christmasMode = f.christmasMode.checked;
+  const body = Object.fromEntries(new FormData(e.target));
   try { await api('/api/admin/settings', { method: 'PUT', body }); toast('Settings saved'); loadSettings(); }
   catch (x) { $('#setErr').textContent = x.message; }
 };
@@ -252,9 +532,10 @@ async function start() {
   try { await api('/api/admin/me'); } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
   const h = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', hour12: false }).format(new Date());
-  $('#hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ' — here is how the shop is doing.';
+  $('#hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   connectLive();
+  refreshPill().catch(() => {});
   const tab = location.hash.slice(1);
-  go(['overview', 'orders', 'products', 'settings'].includes(tab) ? tab : 'overview');
+  go(TABS.includes(tab) ? tab : 'overview');
 }
 start();

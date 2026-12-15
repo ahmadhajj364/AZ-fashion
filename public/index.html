@@ -60,10 +60,10 @@
       <div class="wrap note">
         <div class="img reveal"><img id="aboutImg" src="/uploads/polka-dot-knit-set.jpg" alt="" loading="lazy"></div>
         <div class="reveal">
-          <div class="label">About AZ</div>
-          <h2 class="display">Chosen one piece at a time</h2>
-          <p>AZ Fashion is a small Lebanese boutique. Every piece is picked by hand for how it feels, how it fits and how often you'll want to wear it — soft fabrics, easy shapes, colours that go with everything.</p>
-          <p>We deliver all over Lebanon and you pay when it arrives. If something isn't right, just message us.</p>
+          <div class="label" id="aboutLabel">About AZ</div>
+          <h2 class="display" id="aboutTitle">Chosen one piece at a time</h2>
+          <div id="aboutText"><p>AZ Fashion is a small Lebanese boutique. Every piece is picked by hand for how it feels, how it fits and how often you'll want to wear it — soft fabrics, easy shapes, colours that go with everything.</p>
+          <p>We deliver all over Lebanon and you pay when it arrives. If something isn't right, just message us.</p></div>
           <div class="sign">— AZ</div>
         </div>
       </div>
@@ -71,7 +71,7 @@
 
     <section class="help">
       <div class="wrap">
-        <div><h3 class="display">Not sure about your size?</h3><p>Send us a message — we'll help you choose before you order.</p></div>
+        <div><h3 class="display" id="helpTitle">Not sure about your size?</h3><p id="helpText">Send us a message — we'll help you choose before you order.</p></div>
         <a class="btn" id="helpWa" href="#" target="_blank" rel="noopener"><span id="waIco"></span>Message us on WhatsApp</a>
       </div>
     </section>
@@ -89,7 +89,7 @@
       const sale = p.comparePrice > p.price;
       const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Holiday Edit</span>' : '';
       const quick = p.inStock && p.sizes.length
-        ? `<div class="quick"><div class="q-label">Quick add · choose size</div><div class="sizes">${p.sizes.map((s) => `<button type="button" data-add="${esc(p.id)}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`
+        ? `<div class="quick"><div class="q-label">Quick add · choose size</div><div class="sizes">${p.sizes.map((s) => (p.soldOut || []).includes(s) ? `<button type="button" disabled title="Sold out">${esc(s)}</button>` : `<button type="button" data-add="${esc(p.id)}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`
         : p.inStock ? `<div class="quick"><button class="btn block" style="height:40px" type="button" data-add="${esc(p.id)}" data-size="">Add to bag</button></div>` : '';
       return `<div class="card reveal">
         <div class="media">
@@ -152,6 +152,21 @@
       if (f) { document.getElementById('heroImg').src = f.images[0]; document.getElementById('heroImg').alt = f.name; }
       const second = all.find((p) => p.images[0] && p !== f) || f;
       if (second) document.getElementById('aboutImg').src = second.images[1] || second.images[0];
+      // text and photos set by the owner in Dashboard → Homepage
+      const c = s.content || {}, el = (id) => document.getElementById(id);
+      const rich = (t) => esc(t).replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>');
+      const paras = (t) => t.split(/\n\s*\n/).map((x) => `<p>${esc(x.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+      if (c.heroLabel) el('heroLabel').textContent = c.heroLabel;
+      if (c.heroTitle) el('heroTitle').innerHTML = rich(c.heroTitle);
+      if (c.heroText) el('heroText').textContent = c.heroText;
+      if (c.heroButton) el('heroShop').textContent = c.heroButton;
+      if (c.heroImage) el('heroImg').src = c.heroImage;
+      if (c.aboutLabel) el('aboutLabel').textContent = c.aboutLabel;
+      if (c.aboutTitle) el('aboutTitle').innerHTML = rich(c.aboutTitle);
+      if (c.aboutText) el('aboutText').innerHTML = paras(c.aboutText);
+      if (c.aboutImage) el('aboutImg').src = c.aboutImage;
+      if (c.helpTitle) el('helpTitle').innerHTML = rich(c.helpTitle);
+      if (c.helpText) el('helpText').textContent = c.helpText;
       if (filter !== 'all' && !['holiday', 'new'].includes(filter) && !AZ.categories(all).includes(filter)) filter = 'all';
       render();
       if (location.hash === '#shop' || location.search) document.getElementById('shop').scrollIntoView();

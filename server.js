@@ -33,7 +33,9 @@ const DEFAULT_SETTINGS = {
   metaPixelId: '',
   tiktokPixelId: '',
   googleTagId: '',
+  content: {},
 };
+const CONTENT_KEYS = ['heroLabel', 'heroTitle', 'heroText', 'heroButton', 'heroImage', 'aboutLabel', 'aboutTitle', 'aboutText', 'aboutImage', 'helpTitle', 'helpText'];
 
 function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
   return salt + ':' + crypto.scryptSync(pw, salt, 64).toString('hex');
@@ -50,6 +52,8 @@ function load() {
   if (fs.existsSync(DB_FILE)) {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     db.settings = { ...DEFAULT_SETTINGS, ...db.settings };
+    db.settings.content ||= {};
+    for (const p of db.products) { p.status ||= 'active'; p.stock ||= {}; p.trackStock ??= false; p.sku ??= ''; }
     return db;
   }
   // first run: seed with the first product
@@ -73,6 +77,10 @@ function load() {
         images: ['/uploads/polka-dot-knit-set.jpg'],
         inStock: true,
         featured: true,
+        status: 'active',
+        sku: '',
+        trackStock: false,
+        stock: {},
         createdAt: new Date().toISOString(),
       },
     ],
@@ -109,7 +117,7 @@ const isBot = (ua = '') => /bot|crawl|spider|slurp|preview|headless|lighthouse/i
 
 function publicSettings() {
   const { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode, metaPixelId, tiktokPixelId, googleTagId } = db.settings;
-  return { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode, metaPixelId, tiktokPixelId, googleTagId };
+  return { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode, metaPixelId, tiktokPixelId, googleTagId, content: db.settings.content || {} };
 }
 
 // simple per-IP rate limiter
@@ -155,12 +163,33 @@ app.use((req, res, next) => {
 // --- public API ---
 app.get('/api/settings', (req, res) => res.json(publicSettings()));
 
+// ---------- stock ----------
+// trackStock off = unlimited. With sizes, stock is counted per size; without, under the key '_'.
+const stockKey = (p, size) => (p.sizes.length ? size : '_');
+const stockLeft = (p, size) => (p.trackStock ? Math.max(0, parseInt(p.stock[stockKey(p, size)], 10) || 0) : Infinity);
+function moveStock(order, dir) {
+  for (const it of order.items) {
+    const p = db.products.find((x) => x.id === it.productId);
+    if (!p || !p.trackStock) continue;
+    const k = stockKey(p, it.size);
+    p.stock[k] = Math.max(0, (parseInt(p.stock[k], 10) || 0) + dir * it.qty);
+  }
+}
+const sortProducts = (list) => list.slice().sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || (b.featured - a.featured) || b.createdAt.localeCompare(a.createdAt));
+function publicProduct(p) {
+  const soldOut = p.trackStock ? p.sizes.filter((s) => stockLeft(p, s) <= 0) : [];
+  const anyLeft = !p.trackStock || (p.sizes.length ? soldOut.length < p.sizes.length : stockLeft(p, '') > 0);
+  const { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt } = p;
+  return { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt, inStock: p.inStock && anyLeft, soldOut };
+}
+const isLive = (p) => p.status !== 'draft';
+
 app.get('/api/products', (req, res) => {
-  res.json(db.products.slice().sort((a, b) => (b.featured - a.featured) || b.createdAt.localeCompare(a.createdAt)));
+  res.json(sortProducts(db.products.filter(isLive)).map(publicProduct));
 });
 app.get('/api/products/:id', (req, res) => {
-  const p = db.products.find((x) => x.id === req.params.id);
-  p ? res.json(p) : res.status(404).json({ error: 'Not found' });
+  const p = db.products.find((x) => x.id === req.params.id && isLive(x));
+  p ? res.json(publicProduct(p)) : res.status(404).json({ error: 'Not found' });
 });
 
 app.post('/api/track', (req, res) => {
@@ -206,11 +235,22 @@ app.post('/api/orders', (req, res) => {
   for (const it of Array.isArray(b.items) ? b.items.slice(0, 50) : []) {
     const p = db.products.find((x) => x.id === it.productId);
     const qty = Math.min(20, Math.max(1, parseInt(it.qty, 10) || 1));
-    if (!p) return res.status(400).json({ error: 'A product in your bag is no longer available.' });
+    if (!p || !isLive(p)) return res.status(400).json({ error: 'A product in your bag is no longer available.' });
     if (!p.inStock) return res.status(400).json({ error: `"${p.name}" is out of stock.` });
-    items.push({ productId: p.id, name: p.name, price: p.price, qty, size: clean(it.size, 20), color: clean(it.color, 40), image: p.images[0] || '' });
+    const size = clean(it.size, 20);
+    if (p.sizes.length && !p.sizes.includes(size)) return res.status(400).json({ error: `Please choose a size for "${p.name}".` });
+    items.push({ productId: p.id, name: p.name, price: p.price, qty, size, color: clean(it.color, 40), image: p.images[0] || '' });
   }
   if (!items.length) return res.status(400).json({ error: 'Your bag is empty.' });
+  // check stock for each product + size, counting repeated lines together
+  const want = {};
+  for (const i of items) want[i.productId + '|' + i.size] = (want[i.productId + '|' + i.size] || 0) + i.qty;
+  for (const [k, n] of Object.entries(want)) {
+    const [pid, size] = k.split('|');
+    const p = db.products.find((x) => x.id === pid);
+    const left = stockLeft(p, size);
+    if (n > left) return res.status(400).json({ error: left ? `Only ${left} left of "${p.name}"${size ? ' in size ' + size : ''}. Please reduce the quantity.` : `"${p.name}"${size ? ' in size ' + size : ''} just sold out.` });
+  }
 
   const s = db.settings;
   const subtotal = items.reduce((t, i) => t + i.price * i.qty, 0);
@@ -227,7 +267,9 @@ app.post('/api/orders', (req, res) => {
     total: subtotal + delivery,
     payment: 'Cash on delivery',
     status: 'new',
+    stockTaken: true,
   };
+  moveStock(order, -1);
   db.orders.unshift(order);
   save();
   broadcast('order', { number: order.number, name: customer.name, total: order.total });
@@ -297,11 +339,18 @@ app.get('/api/admin/orders', (req, res) => {
 app.patch('/api/admin/orders/:id', (req, res) => {
   const o = db.orders.find((x) => x.id === req.params.id);
   if (!o) return res.status(404).json({ error: 'Not found' });
-  if (['new', 'confirmed', 'delivered', 'cancelled'].includes(req.body.status)) o.status = req.body.status;
+  const next = req.body.status;
+  if (['new', 'confirmed', 'delivered', 'cancelled'].includes(next) && next !== o.status) {
+    if (o.stockTaken && next === 'cancelled') moveStock(o, +1);          // cancelled: put stock back
+    if (o.stockTaken && o.status === 'cancelled') moveStock(o, -1);      // un-cancelled: take it again
+    o.status = next;
+  }
   save();
   res.json(o);
 });
 app.delete('/api/admin/orders/:id', (req, res) => {
+  const o = db.orders.find((x) => x.id === req.params.id);
+  if (o && o.stockTaken && o.status !== 'cancelled') moveStock(o, +1);
   db.orders = db.orders.filter((x) => x.id !== req.params.id);
   save();
   res.json({ ok: true });
@@ -322,8 +371,21 @@ function productFromBody(b, base = {}) {
     images: (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && u.startsWith('/uploads/')).slice(0, 10),
     inStock: !!b.inStock,
     featured: !!b.featured,
+    status: b.status === 'draft' ? 'draft' : 'active',
+    sku: clean(b.sku, 40),
+    trackStock: !!b.trackStock,
+    stock: Object.fromEntries(Object.entries(b.stock && typeof b.stock === 'object' ? b.stock : {}).slice(0, 30).map(([k, v]) => [clean(k, 40), Math.max(0, Math.min(99999, parseInt(v, 10) || 0))])),
+    updatedAt: new Date().toISOString(),
   };
 }
+app.get('/api/admin/products', (req, res) => res.json(sortProducts(db.products)));
+// save the order products appear in the shop
+app.put('/api/admin/products-order', (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
+  for (const p of db.products) { const i = ids.indexOf(p.id); p.order = i < 0 ? undefined : i; }
+  save();
+  res.json({ ok: true });
+});
 app.post('/api/admin/products', (req, res) => {
   const p = productFromBody(req.body, { id: 'p_' + crypto.randomBytes(4).toString('hex'), createdAt: new Date().toISOString() });
   db.products.push(p);
@@ -365,6 +427,14 @@ app.put('/api/admin/settings', (req, res) => {
   if ('deliveryFee' in b) s.deliveryFee = Math.max(0, Number(b.deliveryFee) || 0);
   if ('freeDeliveryOver' in b) s.freeDeliveryOver = Math.max(0, Number(b.freeDeliveryOver) || 0);
   if ('christmasMode' in b) s.christmasMode = !!b.christmasMode;
+  if (b.content && typeof b.content === 'object') {
+    const c = {};
+    for (const k of CONTENT_KEYS) {
+      const v = clean(b.content[k], k.endsWith('Text') ? 1200 : 200);
+      if (k.endsWith('Image') ? v.startsWith('/uploads/') : v) c[k] = v;
+    }
+    s.content = c;
+  }
   // pixel ids are injected into pages, so only allow their real formats
   if ('metaPixelId' in b) { const v = String(b.metaPixelId).trim(); if (v && !/^\d{10,20}$/.test(v)) return res.status(400).json({ error: 'The Meta Pixel ID should be 10 to 20 digits.' }); s.metaPixelId = v; }
   if ('tiktokPixelId' in b) { const v = String(b.tiktokPixelId).trim().toUpperCase(); if (v && !/^[A-Z0-9]{10,30}$/.test(v)) return res.status(400).json({ error: 'The TikTok Pixel ID should be letters and numbers only.' }); s.tiktokPixelId = v; }
