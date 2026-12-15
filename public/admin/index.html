@@ -13,7 +13,7 @@
 <body>
   <div class="login" id="login" hidden>
     <form id="loginForm">
-      <img src="/img/logo-dark.png" alt="AZ Fashion">
+      <img src="/img/logo-mark-dark.png" alt="AZ Fashion">
       <p>Dashboard</p>
       <input class="in" type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus>
       <div class="err" id="loginErr"></div>
@@ -23,7 +23,7 @@
 
   <div class="app" id="app" hidden>
     <aside class="side">
-      <img src="/img/logo-light.png" alt="AZ Fashion">
+      <div class="brand"><img src="/img/logo-mark-light.png" alt="AZ Fashion"><span>Dashboard</span></div>
       <nav id="tabs">
         <button data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Overview</button>
         <button data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>Orders <span class="pill" id="newPill"></span></button>
@@ -97,6 +97,14 @@
           <h2 style="margin:22px 0 16px">Look</h2>
           <div class="row"><div style="grid-column:1/-1"><label class="f">Announcement bar (top of site, leave empty to hide)</label><input class="in" name="announcement"></div></div>
           <label class="switch"><input type="checkbox" name="christmasMode"> Christmas mode (snow, countdown, festive colours)</label>
+          <h2 style="margin:26px 0 6px">Ads &amp; tracking</h2>
+          <p class="hint">Paste the pixel IDs from her ad accounts. The website then reports page views, product views, add to bag, checkout and purchases (with the order value) so the ads can track sales. Leave a field empty to turn that pixel off.</p>
+          <div class="row">
+            <div><label class="f">Meta Pixel ID (Facebook &amp; Instagram)</label><input class="in" name="metaPixelId" inputmode="numeric" placeholder="e.g. 1234567890123456"><small class="where">Meta Events Manager → Data sources → your pixel</small></div>
+            <div><label class="f">TikTok Pixel ID</label><input class="in" name="tiktokPixelId" placeholder="e.g. C1A2B3C4D5E6F7G8H9I0"><small class="where">TikTok Ads Manager → Tools → Events</small></div>
+            <div><label class="f">Google tag ID (Analytics or Ads)</label><input class="in" name="googleTagId" placeholder="G-XXXXXXX or AW-XXXXXXX"><small class="where">Google Analytics → Data streams, or Google Ads → Tag</small></div>
+          </div>
+          <div class="pixels" id="pixelStatus"></div>
           <h2 style="margin:26px 0 16px">Password</h2>
           <div class="row"><div><label class="f">New dashboard password</label><input class="in" name="newPassword" type="password" autocomplete="new-password" placeholder="Leave empty to keep"></div></div>
           <div class="err" id="setErr"></div>

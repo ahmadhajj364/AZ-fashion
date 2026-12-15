@@ -30,6 +30,9 @@ const DEFAULT_SETTINGS = {
   deliveryDays: '2–4 working days',
   announcement: 'The Christmas Edit is here · Cash on delivery all over Lebanon',
   christmasMode: true,
+  metaPixelId: '',
+  tiktokPixelId: '',
+  googleTagId: '',
 };
 
 function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
@@ -105,8 +108,8 @@ const clean = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 const isBot = (ua = '') => /bot|crawl|spider|slurp|preview|headless|lighthouse/i.test(ua);
 
 function publicSettings() {
-  const { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode } = db.settings;
-  return { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode };
+  const { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode, metaPixelId, tiktokPixelId, googleTagId } = db.settings;
+  return { storeName, whatsapp, phoneDisplay, instagram, email, address, currency, deliveryFee, freeDeliveryOver, deliveryDays, announcement, christmasMode, metaPixelId, tiktokPixelId, googleTagId };
 }
 
 // simple per-IP rate limiter
@@ -362,6 +365,10 @@ app.put('/api/admin/settings', (req, res) => {
   if ('deliveryFee' in b) s.deliveryFee = Math.max(0, Number(b.deliveryFee) || 0);
   if ('freeDeliveryOver' in b) s.freeDeliveryOver = Math.max(0, Number(b.freeDeliveryOver) || 0);
   if ('christmasMode' in b) s.christmasMode = !!b.christmasMode;
+  // pixel ids are injected into pages, so only allow their real formats
+  if ('metaPixelId' in b) { const v = String(b.metaPixelId).trim(); if (v && !/^\d{10,20}$/.test(v)) return res.status(400).json({ error: 'The Meta Pixel ID should be 10 to 20 digits.' }); s.metaPixelId = v; }
+  if ('tiktokPixelId' in b) { const v = String(b.tiktokPixelId).trim().toUpperCase(); if (v && !/^[A-Z0-9]{10,30}$/.test(v)) return res.status(400).json({ error: 'The TikTok Pixel ID should be letters and numbers only.' }); s.tiktokPixelId = v; }
+  if ('googleTagId' in b) { const v = String(b.googleTagId).trim().toUpperCase(); if (v && !/^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(v)) return res.status(400).json({ error: 'The Google tag ID should look like G-XXXXXXX or AW-XXXXXXX.' }); s.googleTagId = v; }
   if (b.newPassword) {
     if (String(b.newPassword).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
     db.adminHash = hashPassword(String(b.newPassword));

@@ -36,6 +36,7 @@
         return;
       }
       const sub = items.reduce((t, i) => t + i.price * i.qty, 0), del = deliveryFor(sub);
+      if (!render.sent) { render.sent = true; AZ.adEvent('InitiateCheckout', { value: sub, ids: items.map((i) => i.productId), qty: items.reduce((t, i) => t + i.qty, 0) }); }
       c.innerHTML = `
         <div class="checkout">
           <div>
@@ -108,6 +109,7 @@
         const out = await r.json();
         if (!r.ok) throw new Error(out.error || 'Something went wrong.');
         bag.set([]);
+        AZ.adEvent('Purchase', { value: out.order.total, ids: out.order.items.map((i) => i.productId), qty: out.order.items.reduce((t, i) => t + i.qty, 0), orderId: out.order.number });
         done(out.order);
       } catch (x) {
         err.textContent = x.message; err.classList.add('show'); btn.disabled = false; btn.textContent = 'Place order';

@@ -28,6 +28,7 @@
       catch { document.getElementById('pdp').innerHTML = '<p class="empty">This piece is no longer available. <a href="/#shop">Back to the collection</a></p>'; return; }
 
       document.title = p.name + ' — AZ Fashion';
+      AZ.adEvent('ViewContent', { value: p.price, ids: [p.id], name: p.name });
       document.getElementById('crumb').textContent = p.name;
       const sale = p.comparePrice > p.price;
       const imgs = p.images.length ? p.images : ['/img/favicon.png'];
@@ -90,6 +91,7 @@
         if (p.sizes.length && !size) return toast('Please choose a size');
         if (p.colors.length && !color) return toast('Please choose a colour');
         bag.add({ productId: p.id, name: p.name, price: p.price, image: imgs[0], size, color, qty: q() });
+        AZ.adEvent('AddToCart', { value: p.price * q(), ids: [p.id], name: p.name, qty: q() });
         toast(`Added to your bag ✦ <a href="/bag">View bag</a>`);
       });
     });

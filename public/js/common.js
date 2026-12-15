@@ -17,7 +17,7 @@ const AZ = (() => {
   let settings = {
     storeName: 'AZ Fashion', whatsapp: '96181785025', phoneDisplay: '+961 81 785 025', instagram: '', email: '',
     address: 'Lebanon', currency: 'USD', deliveryFee: 4, freeDeliveryOver: 0, deliveryDays: '2–4 working days',
-    announcement: '', christmasMode: true,
+    announcement: '', christmasMode: true, metaPixelId: '', tiktokPixelId: '', googleTagId: '',
   };
 
   const money = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -152,6 +152,34 @@ const AZ = (() => {
     })();
   }
 
+  // ---------- ad pixels (Meta, TikTok, Google) ----------
+  function loadPixels() {
+    const s = settings;
+    if (/^\d{10,20}$/.test(s.metaPixelId)) {
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', s.metaPixelId); fbq('track', 'PageView');
+    }
+    if (/^[A-Z0-9]{10,30}$/.test(s.tiktokPixelId)) {
+      !function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie'];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};ttq.load=function(e,n){var i='https://analytics.tiktok.com/i18n/pixel/events.js';ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=i;ttq._t=ttq._t||{};ttq._t[e]=+new Date;ttq._o=ttq._o||{};ttq._o[e]=n||{};var o=d.createElement('script');o.type='text/javascript';o.async=!0;o.src=i+'?sdkid='+e+'&lib='+t;var a=d.getElementsByTagName('script')[0];a.parentNode.insertBefore(o,a)};}(window,document,'ttq');
+      ttq.load(s.tiktokPixelId); ttq.page();
+    }
+    if (/^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(s.googleTagId)) {
+      const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + s.googleTagId; document.head.appendChild(g);
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date()); gtag('config', s.googleTagId);
+    }
+  }
+  // one call sends the same event to every pixel that is set up.
+  // ev: ViewContent | AddToCart | InitiateCheckout | Purchase ; d: { value, ids, name, qty, orderId }
+  function adEvent(ev, d = {}) {
+    const cur = settings.currency || 'USD';
+    try {
+      if (window.fbq) fbq('track', ev, { value: d.value, currency: cur, content_ids: d.ids, content_name: d.name, content_type: 'product', num_items: d.qty }, d.orderId ? { eventID: 'order-' + d.orderId } : undefined);
+      if (window.ttq) ttq.track(ev === 'Purchase' ? 'CompletePayment' : ev, { value: d.value, currency: cur, content_type: 'product', contents: (d.ids || []).map((id) => ({ content_id: id })) });
+      if (window.gtag) gtag('event', { ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', Purchase: 'purchase' }[ev], { value: d.value, currency: cur, transaction_id: d.orderId ? String(d.orderId) : undefined, items: (d.ids || []).map((id) => ({ item_id: id, item_name: d.name })) });
+    } catch {}
+  }
+
   function reveal() {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
     document.querySelectorAll('.reveal:not(.in)').forEach((el) => io.observe(el));
@@ -162,6 +190,7 @@ const AZ = (() => {
     try { settings = { ...settings, ...(await (await fetch('/api/settings')).json()) }; } catch {}
     document.getElementById('site-footer')?.insertAdjacentHTML('afterbegin', footer());
     applySettings();
+    loadPixels();
     updateCount();
     const nav = document.getElementById('nav'), btn = document.getElementById('menuBtn');
     btn?.addEventListener('click', () => { nav.classList.toggle('open'); btn.innerHTML = nav.classList.contains('open') ? icons.close : icons.menu; });
@@ -171,5 +200,5 @@ const AZ = (() => {
     return settings;
   }
 
-  return { init, icons, money, esc, waLink, bag, toast, reveal, igHandle, get settings() { return settings; } };
+  return { init, icons, money, esc, waLink, bag, toast, reveal, igHandle, adEvent, get settings() { return settings; } };
 })();

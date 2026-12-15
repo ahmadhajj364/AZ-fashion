@@ -236,6 +236,7 @@ async function loadSettings() {
   for (const [k, v] of Object.entries(s)) if (f[k]) f[k].type === 'checkbox' ? (f[k].checked = !!v) : (f[k].value = v);
   f.newPassword.value = '';
   $('#setErr').textContent = '';
+  $('#pixelStatus').innerHTML = [['Meta', s.metaPixelId], ['TikTok', s.tiktokPixelId], ['Google', s.googleTagId]].map(([n, v]) => `<span class="${v ? 'on' : ''}">${n} pixel: ${v ? 'active ✓' : 'off'}</span>`).join('');
 }
 $('#setForm').onsubmit = async (e) => {
   e.preventDefault();
