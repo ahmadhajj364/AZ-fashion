@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AZ Fashion — Women's Clothing in Lebanon</title>
-  <meta name="description" content="AZ Fashion: elegant women's clothing delivered all over Lebanon. Shop the Christmas Edit — cash on delivery, order online or on WhatsApp.">
-  <meta property="og:title" content="AZ Fashion — The Christmas Edit">
-  <meta property="og:description" content="Elegant women's clothing, delivered all over Lebanon. Cash on delivery.">
+  <title>AZ Fashion — Women's Clothing, Lebanon</title>
+  <meta name="description" content="AZ Fashion: women's clothing delivered all over Lebanon. Cash on delivery. Shop the Holiday Edit online or order on WhatsApp.">
+  <meta property="og:title" content="AZ Fashion">
+  <meta property="og:description" content="Women's clothing delivered all over Lebanon. Cash on delivery.">
   <meta property="og:image" content="/img/logo-original.jpg">
   <link rel="icon" href="/img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -18,75 +18,61 @@
 
   <main>
     <section class="hero">
-      <canvas id="snow"></canvas>
-      <div class="wrap">
-        <div>
-          <div class="eyebrow">AZ Fashion · Christmas 2026</div>
-          <h1>The <em>Christmas</em><br>Edit</h1>
-          <p class="lead">Soft knits, elegant sets and festive pieces made for every gathering of the season — delivered to your door anywhere in Lebanon.</p>
-          <div class="cta">
-            <a class="btn light" href="#shop">Shop the collection</a>
-            <a class="btn outline-light" id="heroWa" href="#" target="_blank" rel="noopener"><span class="wa-ico"></span>Order on WhatsApp</a>
-          </div>
-        </div>
-        <div class="hero-visual">
-          <img class="sprig" src="/img/sprig.svg" alt="">
-          <div class="arch-ring"></div>
-          <div class="arch"><img id="heroImg" src="/uploads/polka-dot-knit-set.jpg" alt="Featured AZ Fashion look"></div>
-          <a class="hero-tag" id="heroTag" href="#shop"><small>Featured</small><strong id="heroName">New season</strong><div class="price" id="heroPrice"></div></a>
+      <div class="hero-img">
+        <img id="heroImg" src="/uploads/polka-dot-knit-set.jpg" alt="">
+        <div class="ribbon" aria-hidden="true">
+          <span class="v"></span><span class="h"></span>
+          <svg viewBox="0 0 120 90"><path d="M60 45C44 20 14 8 8 22s22 26 52 23Z" fill="#7c1e28"/><path d="M60 45c16-25 46-37 52-23S82 48 60 45Z" fill="#7c1e28"/><path d="M60 45C48 58 40 78 30 86l10 2c8-12 16-28 20-43Z" fill="#6a1922"/><path d="M60 45c12 13 20 33 30 41l-10 2C72 76 64 60 60 45Z" fill="#6a1922"/><path d="M60 45C44 24 20 14 14 24" stroke="#a83a46" stroke-width="2" fill="none" opacity=".6"/><path d="M60 45c16-21 40-31 46-21" stroke="#a83a46" stroke-width="2" fill="none" opacity=".6"/><ellipse cx="60" cy="45" rx="9" ry="8" fill="#8e2430"/></svg>
         </div>
       </div>
-    </section>
-
-    <section class="countdown" aria-label="Christmas countdown">
-      <div class="wrap">
-        <div class="label" id="cdLabel">Christmas is almost here</div>
-        <div class="units" id="cdUnits"></div>
-      </div>
-    </section>
-
-    <section class="perks">
-      <div class="wrap">
-        <div class="perk"><span data-icon="cash"></span><div><b>Cash on delivery</b><span>Pay when your order arrives</span></div></div>
-        <div class="perk"><span data-icon="truck"></span><div><b>All over Lebanon</b><span id="perkDelivery">Delivered to your door</span></div></div>
-        <div class="perk"><span data-icon="wa"></span><div><b>Order on WhatsApp</b><span>We reply quickly</span></div></div>
-      </div>
-    </section>
-
-    <section class="section" id="shop">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <div class="eyebrow">The collection</div>
-          <h2>Pieces to celebrate in</h2>
-          <p>Choose your size, add to your bag and pay cash when it arrives.</p>
-          <div class="ornament">✦</div>
+      <div class="hero-copy">
+        <canvas id="snow" aria-hidden="true"></canvas>
+        <div class="label" id="heroLabel">New season</div>
+        <h1 class="display" id="heroTitle">Pieces you'll<br>live in</h1>
+        <p id="heroText">Soft knits, easy sets and dresses for every day — delivered anywhere in Lebanon.</p>
+        <div class="cta">
+          <a class="btn light" id="heroShop" href="#shop">Shop now</a>
+          <a class="btn ghost-light" id="heroWa" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
         </div>
-        <div class="filters" id="filters"></div>
-        <div class="grid" id="grid"><p class="empty">Loading the collection…</p></div>
+        <div class="foot"><span>Cash on delivery</span><span>All over Lebanon</span><span id="heroDays">2–4 working days</span></div>
       </div>
     </section>
 
-    <section class="section story" id="story">
+    <section class="sec" id="shop">
       <div class="wrap">
-        <div class="logo-panel reveal"><img src="/img/logo-light.png" alt="AZ Fashion logo"></div>
+        <div class="sec-head">
+          <div><h2 class="display" id="shopTitle">Shop all</h2><p id="shopSub"></p></div>
+          <div class="filters" id="filters" role="tablist" aria-label="Categories"></div>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <section class="service">
+      <div class="wrap">
+        <div class="item"><b>Cash on delivery</b><span>Pay when your order arrives — no card needed.</span></div>
+        <div class="item"><b>Delivery all over Lebanon</b><span id="svcDelivery">Usually 2–4 working days.</span></div>
+        <div class="item"><b>Easy exchanges</b><span>Wrong size? Message us and we'll sort it out.</span></div>
+      </div>
+    </section>
+
+    <section class="sec" id="about">
+      <div class="wrap note">
+        <div class="img reveal"><img id="aboutImg" src="/uploads/polka-dot-knit-set.jpg" alt="" loading="lazy"></div>
         <div class="reveal">
-          <div class="eyebrow">Our story</div>
-          <h2>Elegance, made for every day</h2>
-          <p>AZ Fashion is a Lebanese women's clothing boutique built around one idea: you should feel effortlessly elegant, whatever the occasion. We hand-pick soft fabrics, flattering cuts and timeless colours — pieces you will reach for again and again.</p>
-          <p>Every order is prepared with care and delivered to your door anywhere in Lebanon. Have a question about sizing or styling? Message us on WhatsApp — we're happy to help.</p>
-          <a class="btn ghost" href="#contact" style="margin-top:12px">Get in touch</a>
+          <div class="label">About AZ</div>
+          <h2 class="display">Chosen one piece at a time</h2>
+          <p>AZ Fashion is a small Lebanese boutique. Every piece is picked by hand for how it feels, how it fits and how often you'll want to wear it — soft fabrics, easy shapes, colours that go with everything.</p>
+          <p>We deliver all over Lebanon and you pay when it arrives. If something isn't right, just message us.</p>
+          <div class="sign">— AZ</div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="contact">
+    <section class="help">
       <div class="wrap">
-        <div class="section-head reveal">
-          <div class="eyebrow">Contact</div>
-          <h2>We'd love to hear from you</h2>
-          <p>The quickest way to reach us is WhatsApp.</p>
-        </div>
-        <div class="contact-grid" id="contactGrid"></div>
+        <div><h3 class="display">Not sure about your size?</h3><p>Send us a message — we'll help you choose before you order.</p></div>
+        <a class="btn" id="helpWa" href="#" target="_blank" rel="noopener"><span id="waIco"></span>Message us on WhatsApp</a>
       </div>
     </section>
   </main>
@@ -95,72 +81,82 @@
 
   <script src="/js/common.js"></script>
   <script>
-    const { icons, money, esc, waLink } = AZ;
-    document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icons[el.dataset.icon]));
-    document.querySelector('.wa-ico').outerHTML = icons.wa;
+  {
+    const { money, esc, waLink, icons } = AZ;
+    let all = [], filter = new URLSearchParams(location.search).get('c') || 'all';
 
     function card(p) {
       const sale = p.comparePrice > p.price;
-      return `<a class="card reveal" href="/product?id=${encodeURIComponent(p.id)}">
+      const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Holiday Edit</span>' : '';
+      const quick = p.inStock && p.sizes.length
+        ? `<div class="quick"><div class="q-label">Quick add · choose size</div><div class="sizes">${p.sizes.map((s) => `<button type="button" data-add="${esc(p.id)}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`
+        : p.inStock ? `<div class="quick"><button class="btn block" style="height:40px" type="button" data-add="${esc(p.id)}" data-size="">Add to bag</button></div>` : '';
+      return `<div class="card reveal">
         <div class="media">
-          <img src="${esc(p.images[0] || '/img/favicon.png')}" alt="${esc(p.name)}" loading="lazy">
-          ${p.images[1] ? `<img class="alt" src="${esc(p.images[1])}" alt="" loading="lazy">` : ''}
-          ${!p.inStock ? '<span class="badge">Sold out</span>' : sale ? '<span class="badge red">Sale</span>' : p.featured ? '<span class="badge">Christmas pick</span>' : ''}
-          <span class="quick btn light block">View piece</span>
+          <a href="/product?id=${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}">
+            <img src="${esc(p.images[0] || '')}" alt="${esc(p.name)}" loading="lazy">
+            ${p.images[1] ? `<img class="alt" src="${esc(p.images[1])}" alt="" loading="lazy">` : ''}
+          </a>
+          ${tag}${quick}
         </div>
-        <div class="info">
-          ${p.category ? `<div class="cat">${esc(p.category)}</div>` : ''}
-          <h3>${esc(p.name)}</h3>
-          <div class="price-line"><span class="now">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
-        </div>
-      </a>`;
+        <a class="info" href="/product?id=${encodeURIComponent(p.id)}">
+          <div><div class="name">${esc(p.name)}</div>${p.colors.length > 1 ? `<div class="cat">${p.colors.length} colours</div>` : p.category ? `<div class="cat">${esc(p.category)}</div>` : ''}</div>
+          <div class="price"><span class="now ${sale ? 'sale' : ''}">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
+        </a>
+      </div>`;
     }
 
-    let products = [], cat = 'All';
     function render() {
-      const list = cat === 'All' ? products : products.filter((p) => p.category === cat);
-      const grid = document.getElementById('grid');
-      grid.classList.toggle('few', list.length < 4);
-      grid.innerHTML = list.length ? list.map(card).join('') : '<p class="empty">New pieces are coming soon — follow us on WhatsApp for updates.</p>';
+      const s = AZ.settings;
+      let list = all, title = 'Shop all', sub = `${all.length} piece${all.length === 1 ? '' : 's'}`;
+      if (filter === 'holiday') { list = all.filter((p) => p.featured); title = 'The Holiday Edit'; sub = 'Pieces we love for the season.'; }
+      else if (filter === 'new') { list = all.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12); title = 'New in'; sub = 'The latest arrivals.'; }
+      else if (filter !== 'all') { list = all.filter((p) => p.category === filter); title = filter; sub = `${list.length} piece${list.length === 1 ? '' : 's'}`; }
+      document.getElementById('shopTitle').textContent = title;
+      document.getElementById('shopSub').textContent = sub;
+      const chips = [['all', 'All'], ...(s.christmasMode ? [['holiday', 'Holiday Edit']] : [['new', 'New in']]), ...AZ.categories(all).map((c) => [c, c])];
+      document.getElementById('filters').innerHTML = chips.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" role="tab" aria-selected="${k === filter}" data-f="${esc(k)}">${esc(l)}</button>`).join('');
+      document.getElementById('grid').innerHTML = (list.length ? list.map(card).join('') : '<p class="empty">Nothing here yet.</p>')
+        + (all.length && all.length < 4 && filter === 'all' ? `<div class="soon">Looking for something specific? <a class="link" href="${waLink('Hello AZ Fashion! I am looking for…')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>` : '');
       AZ.reveal();
     }
 
-    function countdown() {
-      const now = new Date();
-      let xmas = new Date(now.getFullYear(), 11, 25);
-      const el = document.getElementById('cdUnits'), label = document.getElementById('cdLabel');
-      if (now >= xmas && now < new Date(now.getFullYear(), 11, 26)) { label.textContent = 'Merry Christmas from AZ Fashion ✦'; el.innerHTML = ''; return; }
-      if (now > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
-      const s = Math.max(0, Math.floor((xmas - now) / 1000));
-      const parts = [['Days', Math.floor(s / 86400)], ['Hours', Math.floor(s / 3600) % 24], ['Mins', Math.floor(s / 60) % 60], ['Secs', s % 60]];
-      el.innerHTML = parts.map(([k, v]) => `<div class="unit"><b>${String(v).padStart(2, '0')}</b><small>${k}</small></div>`).join('');
-    }
+    document.getElementById('filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      filter = b.dataset.f; render();
+      history.replaceState(null, '', filter === 'all' ? '/#shop' : '/?c=' + encodeURIComponent(filter) + '#shop');
+    });
+    document.getElementById('grid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-add]'); if (!b) return;
+      e.preventDefault();
+      const p = all.find((x) => x.id === b.dataset.add);
+      AZ.addToBag(p, b.dataset.size, p.colors.length === 1 ? p.colors[0] : '', 1);
+    });
 
     AZ.init().then(async (s) => {
-      document.getElementById('heroWa').href = waLink("Hello AZ Fashion! I'd like to see the Christmas collection.");
-      document.getElementById('perkDelivery').textContent = s.freeDeliveryOver > 0 ? `Free delivery over ${money(s.freeDeliveryOver)}` : `Delivered in ${s.deliveryDays}`;
-      const ig = AZ.igHandle();
-      document.getElementById('contactGrid').innerHTML = `
-        <a class="contact-card reveal" href="${waLink('Hello AZ Fashion! I have a question.')}" target="_blank" rel="noopener">${icons.wa}<h3>WhatsApp</h3><p>${esc(s.phoneDisplay)}</p></a>
-        ${ig ? `<a class="contact-card reveal" href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${icons.ig}<h3>Instagram</h3><p>@${esc(ig)}</p></a>`
-             : `<a class="contact-card reveal" href="tel:+${esc(s.whatsapp)}">${icons.phone}<h3>Call us</h3><p>${esc(s.phoneDisplay)}</p></a>`}
-        <div class="contact-card reveal">${icons.pin}<h3>Delivery</h3><p>All over Lebanon · ${esc(s.deliveryDays)}<br>Cash on delivery</p></div>`;
-      AZ.reveal();
-      if (s.christmasMode) { countdown(); setInterval(countdown, 1000); }
-
-      try { products = await (await fetch('/api/products')).json(); } catch { products = []; }
-      const cats = ['All', ...new Set(products.map((p) => p.category).filter(Boolean))];
-      document.getElementById('filters').innerHTML = cats.length > 2 ? cats.map((c) => `<button class="chip ${c === cat ? 'active' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('') : '';
-      document.getElementById('filters').onclick = (e) => { if (!e.target.dataset.c) return; cat = e.target.dataset.c; document.querySelectorAll('.chip').forEach((b) => b.classList.toggle('active', b.dataset.c === cat)); render(); };
-      render();
-      const f = products.find((p) => p.featured && p.images[0]) || products.find((p) => p.images[0]);
-      if (f) {
-        document.getElementById('heroImg').src = f.images[0];
-        document.getElementById('heroName').textContent = f.name;
-        document.getElementById('heroPrice').textContent = money(f.price);
-        document.getElementById('heroTag').href = '/product?id=' + encodeURIComponent(f.id);
+      all = await AZ.products();
+      if (s.christmasMode) {
+        document.getElementById('heroLabel').textContent = 'Holiday 2026';
+        document.getElementById('heroTitle').innerHTML = 'Dressed for<br><i>the season</i>';
+        document.getElementById('heroText').textContent = 'Soft knits and easy sets for every gathering this Christmas — delivered anywhere in Lebanon.';
+        document.getElementById('heroShop').textContent = 'Shop the Holiday Edit';
+        document.getElementById('heroShop').href = '/?c=holiday#shop';
+        AZ.snow(document.getElementById('snow'));
       }
+      document.getElementById('heroDays').textContent = s.deliveryDays;
+      document.getElementById('svcDelivery').textContent = `Usually ${s.deliveryDays}${s.deliveryFee ? ' · ' + money(s.deliveryFee) : ''}${s.freeDeliveryOver > 0 ? ` · free over ${money(s.freeDeliveryOver)}` : ''}.`;
+      document.getElementById('heroWa').href = waLink("Hello AZ Fashion! I'd like to order.");
+      document.getElementById('helpWa').href = waLink('Hello AZ Fashion! Can you help me with my size?');
+      document.getElementById('waIco').outerHTML = icons.wa;
+      const f = all.find((p) => p.featured && p.images[0]) || all.find((p) => p.images[0]);
+      if (f) { document.getElementById('heroImg').src = f.images[0]; document.getElementById('heroImg').alt = f.name; }
+      const second = all.find((p) => p.images[0] && p !== f) || f;
+      if (second) document.getElementById('aboutImg').src = second.images[1] || second.images[0];
+      if (filter !== 'all' && !['holiday', 'new'].includes(filter) && !AZ.categories(all).includes(filter)) filter = 'all';
+      render();
+      if (location.hash === '#shop' || location.search) document.getElementById('shop').scrollIntoView();
     });
+  }
   </script>
 </body>
 </html>

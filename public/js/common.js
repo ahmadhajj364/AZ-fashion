@@ -1,17 +1,15 @@
-// Shared storefront code: header/footer, settings, bag, visitor tracking, snow.
+// Shared storefront code: header, menu, bag drawer, search, footer, visitor tracking, ad pixels.
 const AZ = (() => {
   const icons = {
-    bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>',
-    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7h18M3 12h18M3 17h18"/></svg>',
-    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.07.9.92-2.98-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43l-.76-1.83c-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55 11 11 0 0 0 4.2 3.7c1.57.68 2.18.73 2.96.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3.5 8h17M3.5 16h17"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.150l-.3-.18-3.07.9.92-2.98-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.14c-.25-.12-1.46-.72-1.690-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43l-.76-1.83c-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55 11 11 0 0 0 4.2 3.7c1.57.68 2.18.73 2.96.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg>',
     truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
-    cash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg>',
-    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 9h19v-3h-19zM12 6v15M12 6c-1.5-3-5-3.5-5-1.2C7 6 9 6 12 6Zm0 0c1.5-3 5-3.5 5-1.2C17 6 15 6 12 6Z"/></svg>',
-    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-    ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".8" fill="currentColor"/></svg>',
-    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5Z"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    cash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   };
 
   let settings = {
@@ -19,17 +17,26 @@ const AZ = (() => {
     address: 'Lebanon', currency: 'USD', deliveryFee: 4, freeDeliveryOver: 0, deliveryDays: '2–4 working days',
     announcement: '', christmasMode: true, metaPixelId: '', tiktokPixelId: '', googleTagId: '',
   };
+  let catalog = null;
 
   const money = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const waLink = (text) => `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(text)}`;
   const igHandle = () => settings.instagram.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
+  const $ = (s) => document.querySelector(s);
 
-  // ---------- bag ----------
+  async function products() {
+    if (!catalog) { try { catalog = await (await fetch('/api/products')).json(); } catch { catalog = []; } }
+    return catalog;
+  }
+  const categories = (list) => [...new Set(list.map((p) => p.category).filter(Boolean))];
+
+  // ---------- bag (saved in the browser) ----------
   const BAG = 'az_bag';
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const bag = {
-    get: () => { try { return JSON.parse(localStorage.getItem(BAG)) || []; } catch { return []; } },
-    set(items) { localStorage.setItem(BAG, JSON.stringify(items)); updateCount(); },
+    get: () => { try { return JSON.parse(store.get(BAG)) || []; } catch { return []; } },
+    set(items) { store.set(BAG, JSON.stringify(items)); updateCount(); },
     add(item) {
       const items = bag.get();
       const same = items.find((i) => i.productId === item.productId && i.size === item.size && i.color === item.color);
@@ -38,118 +45,155 @@ const AZ = (() => {
     },
     count: () => bag.get().reduce((t, i) => t + i.qty, 0),
   };
-  function updateCount() {
-    document.querySelectorAll('.bag-count').forEach((el) => { const n = bag.count(); el.textContent = n || ''; el.dataset.n = n; });
+  function updateCount() { document.querySelectorAll('.bag-count').forEach((el) => { const n = bag.count(); el.textContent = n || ''; el.dataset.n = n; }); }
+  function addToBag(p, size, color, qty = 1) {
+    bag.add({ productId: p.id, name: p.name, price: p.price, image: p.images[0] || '', size, color, qty });
+    adEvent('AddToCart', { value: p.price * qty, ids: [p.id], name: p.name, qty });
+    openBag();
   }
 
   // ---------- layout ----------
-  function header() {
+  function header(cats) {
+    const catLinks = cats.slice(0, 3).map((c) => `<a href="/?c=${encodeURIComponent(c)}#shop">${esc(c)}</a>`).join('');
+    const hol = settings.christmasMode ? '<a class="hol" href="/?c=holiday#shop">Holiday Edit</a>' : '<a href="/?c=new#shop">New In</a>';
     return `
       <div class="announce" id="announce"></div>
       <header class="site-header">
         <div class="wrap">
-          <div class="nav-left">
-            <button class="icon-btn menu-toggle" aria-label="Menu" id="menuBtn">${icons.menu}</button>
-            <nav class="nav" id="nav">
-              <a href="/#shop">Shop</a>
-              <a href="/#story">Our Story</a>
-              <a href="/#contact">Contact</a>
-            </nav>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button class="icon-btn menu-btn" aria-label="Open menu" data-open="menu">${icons.menu}</button>
+            <nav class="nav" aria-label="Main">${hol}<a href="/#shop">Shop All</a>${catLinks}<a href="/#about">About</a></nav>
           </div>
           <a href="/" class="logo" aria-label="AZ Fashion home"><img src="/img/logo-dark.png" alt="AZ Fashion" width="420" height="298"></a>
-          <div class="header-actions">
-            <a class="icon-btn" href="/bag" aria-label="Shopping bag">${icons.bag}<span class="bag-count"></span></a>
+          <div class="tools">
+            <button class="icon-btn" aria-label="Search" data-open="search">${icons.search}</button>
+            <button class="icon-btn" aria-label="Shopping bag" data-open="bag">${icons.bag}<span class="bag-count"></span></button>
           </div>
         </div>
-      </header>`;
+      </header>
+      <div class="scrim" id="scrim"></div>
+      <aside class="drawer left" id="menu" aria-label="Menu">
+        <div class="drawer-head"><img src="/img/logo-mark-dark.png" alt="AZ" style="height:26px"><button class="icon-btn" aria-label="Close" data-close>${icons.close}</button></div>
+        <div class="drawer-body">
+          <nav class="mnav">${hol}<a href="/#shop">Shop All</a>${cats.map((c) => `<a href="/?c=${encodeURIComponent(c)}#shop">${esc(c)}</a>`).join('')}<a href="/#about">About</a></nav>
+          <div class="mnav-help">
+            <a href="${waLink('Hello AZ Fashion!')}" target="_blank" rel="noopener">WhatsApp ${esc(settings.phoneDisplay)}</a>
+            <span>Delivery all over Lebanon · Cash on delivery</span>
+          </div>
+        </div>
+      </aside>
+      <aside class="drawer right" id="bag" aria-label="Shopping bag">
+        <div class="drawer-head"><h2>Your bag</h2><button class="icon-btn" aria-label="Close" data-close>${icons.close}</button></div>
+        <div class="drawer-body" id="bagBody"></div>
+        <div class="drawer-foot" id="bagFoot"></div>
+      </aside>
+      <div class="search" id="search" role="dialog" aria-label="Search">
+        <div class="wrap">
+          <div class="bar">${icons.search}<input id="q" placeholder="Search dresses, sets, knitwear…" autocomplete="off"><button class="icon-btn" aria-label="Close" data-close>${icons.close}</button></div>
+          <div class="res" id="qres"></div>
+        </div>
+      </div>`;
   }
-  function footer() {
+
+  function footer(cats) {
     const ig = igHandle();
     return `
       <footer class="site-footer">
         <div class="wrap">
           <div class="cols">
-            <div>
-              <img src="/img/logo-light.png" alt="AZ Fashion" width="420" height="298">
-              <p style="max-width:320px">Timeless, feminine pieces chosen with love — delivered to your door anywhere in Lebanon.</p>
-            </div>
-            <div>
-              <h4>Shop</h4>
-              <ul><li><a href="/#shop">All pieces</a></li><li><a href="/bag">Shopping bag</a></li><li><a href="/#contact">Contact us</a></li></ul>
-            </div>
-            <div>
-              <h4>Help</h4>
-              <ul>
-                <li><a href="${waLink('Hello AZ Fashion! I have a question.')}" target="_blank" rel="noopener">WhatsApp ${esc(settings.phoneDisplay)}</a></li>
-                ${ig ? `<li><a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">Instagram @${esc(ig)}</a></li>` : ''}
-                ${settings.email ? `<li><a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></li>` : ''}
-                <li><a href="/privacy">Privacy Policy</a></li>
-                <li><a href="/terms">Terms of Use</a></li>
-              </ul>
-            </div>
+            <div class="brand"><img src="/img/logo-mark-light.png" alt="AZ Fashion"><p style="max-width:300px;margin:0">Women's clothing from Lebanon. Delivered to your door, paid in cash when it arrives.</p></div>
+            <div><h4>Shop</h4><ul><li><a href="/#shop">Shop All</a></li>${cats.slice(0, 4).map((c) => `<li><a href="/?c=${encodeURIComponent(c)}#shop">${esc(c)}</a></li>`).join('')}</ul></div>
+            <div><h4>Help</h4><ul>
+              <li><a href="${waLink('Hello AZ Fashion! I have a question.')}" target="_blank" rel="noopener">WhatsApp ${esc(settings.phoneDisplay)}</a></li>
+              ${ig ? `<li><a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">Instagram</a></li>` : ''}
+              ${settings.email ? `<li><a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></li>` : ''}
+              <li><a href="/terms#delivery">Delivery</a></li><li><a href="/terms#exchanges">Exchanges</a></li></ul></div>
+            <div><h4>Legal</h4><ul><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms of Use</a></li></ul></div>
           </div>
-          <div class="bottom"><span>© ${new Date().getFullYear()} ${esc(settings.storeName)}. All rights reserved.</span><span>Cash on delivery · All over Lebanon</span></div>
+          <div class="bottom"><span>© ${new Date().getFullYear()} ${esc(settings.storeName)}</span><span>Cash on delivery · All over Lebanon</span></div>
         </div>
       </footer>
-      <a class="wa-float" href="${waLink('Hello AZ Fashion! 👋')}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${icons.wa}</a>
-      <div class="toast" id="toast"></div>`;
+      <a class="wa-float" href="${waLink('Hello AZ Fashion!')}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">${icons.wa}</a>
+      <div class="toast" id="toast" role="status"></div>`;
   }
 
-  function toast(html, ms = 3200) {
-    const t = document.getElementById('toast');
-    if (!t) return;
-    t.innerHTML = html;
-    t.classList.add('show');
-    clearTimeout(t._h);
-    t._h = setTimeout(() => t.classList.remove('show'), ms);
+  // ---------- drawers ----------
+  let openEl = null;
+  function open(id) {
+    close();
+    openEl = document.getElementById(id);
+    openEl.classList.add('on');
+    $('#scrim').classList.add('on');
+    document.body.classList.add('locked');
+    if (id === 'search') setTimeout(() => $('#q').focus(), 200);
+  }
+  function close() {
+    if (!openEl) return;
+    openEl.classList.remove('on'); $('#scrim').classList.remove('on'); document.body.classList.remove('locked'); openEl = null;
+  }
+  async function openBag() { await renderBag(); open('bag'); }
+
+  async function renderBag() {
+    const list = await products();
+    const byId = Object.fromEntries(list.map((p) => [p.id, p]));
+    const items = bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: byId[i.productId].images[0] || i.image }));
+    bag.set(items);
+    const body = $('#bagBody'), foot = $('#bagFoot');
+    if (!items.length) {
+      body.innerHTML = `<div class="bag-empty"><p>Your bag is empty.</p><a class="btn line" href="/#shop" data-close>Start shopping</a></div>`;
+      foot.innerHTML = ''; foot.style.display = 'none'; return;
+    }
+    foot.style.display = '';
+    const sub = items.reduce((t, i) => t + i.price * i.qty, 0);
+    body.innerHTML = items.map((i, n) => `
+      <div class="bag-line">
+        <a href="/product?id=${encodeURIComponent(i.productId)}"><img src="${esc(i.image)}" alt=""></a>
+        <div>
+          <div class="top"><a href="/product?id=${encodeURIComponent(i.productId)}">${esc(i.name)}</a><span>${money(i.price * i.qty)}</span></div>
+          <div class="meta">${[i.size && 'Size ' + i.size, i.color].filter(Boolean).map(esc).join(' · ')}</div>
+          <div class="row"><div class="stepper"><button data-n="${n}" data-d="-1" aria-label="Less">−</button><span>${i.qty}</span><button data-n="${n}" data-d="1" aria-label="More">+</button></div><button class="link muted" data-rm="${n}" style="font-size:13px">Remove</button></div>
+        </div>
+      </div>`).join('');
+    const fee = settings.freeDeliveryOver > 0 && sub >= settings.freeDeliveryOver ? 0 : Number(settings.deliveryFee) || 0;
+    foot.innerHTML = `
+      <div class="sum-row"><span>Subtotal</span><span>${money(sub)}</span></div>
+      <div class="sum-row muted" style="font-size:13.5px"><span>Delivery</span><span>${fee ? money(fee) : 'Free'}</span></div>
+      <a class="btn block" href="/bag">Checkout · ${money(sub + fee)}</a>
+      <p class="muted" style="margin:0;font-size:12.5px;text-align:center">Pay cash when your order arrives.</p>`;
+    body.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { const it = bag.get(); const i = it[+b.dataset.n]; i.qty = Math.min(20, Math.max(1, i.qty + +b.dataset.d)); bag.set(it); renderBag(); }));
+    body.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { const it = bag.get(); it.splice(+b.dataset.rm, 1); bag.set(it); renderBag(); }));
+  }
+
+  async function runSearch() {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = await products();
+    const hits = q ? list.filter((p) => [p.name, p.category, p.description, ...p.colors].join(' ').toLowerCase().includes(q)) : list.slice(0, 6);
+    $('#qres').innerHTML = hits.length
+      ? hits.map((p) => `<a href="/product?id=${encodeURIComponent(p.id)}"><img src="${esc(p.images[0] || '')}" alt="">${esc(p.name)}<br><span class="muted">${money(p.price)}</span></a>`).join('')
+      : `<p class="muted">Nothing found for “${esc(q)}”. <a class="link" href="${waLink('Hello AZ Fashion! Do you have ' + q + '?')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></p>`;
+  }
+
+  function toast(text, ms = 2600) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   function applySettings() {
     document.body.classList.toggle('xmas', !!settings.christmasMode);
-    const a = document.getElementById('announce');
-    if (a) {
-      a.innerHTML = settings.announcement ? esc(settings.announcement).replace(/·/g, '<span>✦</span>') : '';
-      a.style.display = settings.announcement ? '' : 'none';
-    }
-    if (settings.christmasMode && document.getElementById('snow')) snow(document.getElementById('snow'));
+    const a = $('#announce');
+    if (a) { a.textContent = settings.announcement || ''; a.style.display = settings.announcement ? '' : 'none'; }
   }
 
-  // ---------- visitor tracking (anonymous id in localStorage) ----------
+  // ---------- visitor tracking (anonymous id) ----------
   function track() {
-    let vid = localStorage.getItem('az_vid');
-    if (!vid) { vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('az_vid', vid); }
+    let vid = store.get('az_vid');
+    if (!vid) { vid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('az_vid', vid); }
     const body = () => JSON.stringify({ vid, path: location.pathname });
     const post = (url) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body(), keepalive: true }).catch(() => {});
     post('/api/track');
     setInterval(() => { if (document.visibilityState === 'visible') post('/api/ping'); }, 15000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') post('/api/ping'); });
     addEventListener('pagehide', () => navigator.sendBeacon && navigator.sendBeacon('/api/leave', body()));
-  }
-
-  // ---------- snow ----------
-  function snow(canvas) {
-    if (canvas._on || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    canvas._on = true;
-    const ctx = canvas.getContext('2d');
-    let w, h, flakes;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    function size() {
-      w = canvas.offsetWidth; h = canvas.offsetHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(140, (w * h) / 9000));
-      flakes = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + .6, s: Math.random() * .6 + .25, d: Math.random() * Math.PI * 2, gold: Math.random() < .12 }));
-    }
-    size(); addEventListener('resize', size);
-    (function loop() {
-      ctx.clearRect(0, 0, w, h);
-      for (const f of flakes) {
-        f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .35;
-        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = f.gold ? 'rgba(214,189,136,.85)' : 'rgba(255,255,255,.75)'; ctx.fill();
-      }
-      requestAnimationFrame(loop);
-    })();
   }
 
   // ---------- ad pixels (Meta, TikTok, Google) ----------
@@ -180,25 +224,38 @@ const AZ = (() => {
     } catch {}
   }
 
+  // light snowfall, only inside the hero, only in Christmas mode
+  function snow(canvas) {
+    if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d'); const dpr = Math.min(devicePixelRatio || 1, 2); let w, h, flakes;
+    const size = () => { w = canvas.offsetWidth; h = canvas.offsetHeight; canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flakes = Array.from({ length: Math.round(Math.min(45, (w * h) / 16000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.4 + .5, s: Math.random() * .35 + .15, d: Math.random() * 6 })); };
+    size(); addEventListener('resize', size);
+    (function loop() { ctx.clearRect(0, 0, w, h); for (const f of flakes) { f.y += f.s; f.d += .008; f.x += Math.sin(f.d) * .25; if (f.y > h) { f.y = -3; f.x = Math.random() * w; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); } requestAnimationFrame(loop); })();
+  }
+
   function reveal() {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .1 });
     document.querySelectorAll('.reveal:not(.in)').forEach((el) => io.observe(el));
   }
 
   async function init() {
-    document.getElementById('site-header')?.insertAdjacentHTML('afterbegin', header());
     try { settings = { ...settings, ...(await (await fetch('/api/settings')).json()) }; } catch {}
-    document.getElementById('site-footer')?.insertAdjacentHTML('afterbegin', footer());
+    const cats = categories(await products());
+    $('#site-header')?.insertAdjacentHTML('afterbegin', header(cats));
+    $('#site-footer')?.insertAdjacentHTML('afterbegin', footer(cats));
     applySettings();
     loadPixels();
     updateCount();
-    const nav = document.getElementById('nav'), btn = document.getElementById('menuBtn');
-    btn?.addEventListener('click', () => { nav.classList.toggle('open'); btn.innerHTML = nav.classList.contains('open') ? icons.close : icons.menu; });
-    nav?.addEventListener('click', (e) => { if (e.target.tagName === 'A') { nav.classList.remove('open'); btn.innerHTML = icons.menu; } });
+    document.addEventListener('click', (e) => {
+      const o = e.target.closest('[data-open]'); if (o) { if (o.dataset.open === 'bag') openBag(); else { open(o.dataset.open); if (o.dataset.open === 'search') runSearch(); } return; }
+      if (e.target.closest('[data-close]') || e.target.id === 'scrim') close();
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    $('#q')?.addEventListener('input', runSearch);
     reveal();
     track();
     return settings;
   }
 
-  return { init, icons, money, esc, waLink, bag, toast, reveal, igHandle, adEvent, get settings() { return settings; } };
+  return { init, icons, money, esc, waLink, bag, addToBag, openBag, products, categories, toast, reveal, snow, igHandle, adEvent, get settings() { return settings; } };
 })();

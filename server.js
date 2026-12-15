@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
   deliveryFee: 4,
   freeDeliveryOver: 0,
   deliveryDays: '2–4 working days',
-  announcement: 'The Christmas Edit is here · Cash on delivery all over Lebanon',
+  announcement: 'Holiday Edit now online · Cash on delivery all over Lebanon',
   christmasMode: true,
   metaPixelId: '',
   tiktokPixelId: '',
