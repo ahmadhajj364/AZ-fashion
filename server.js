@@ -33,7 +33,7 @@ const DEFAULT_SETTINGS = {
   metaPixelId: '',
   tiktokPixelId: '',
   googleTagId: '',
-  content: {},
+  content: { heroImage: '/uploads/check-jacket-cream.jpg', aboutImage: '/uploads/dot-set-beige.jpg' },
 };
 const CONTENT_KEYS = ['heroLabel', 'heroTitle', 'heroText', 'heroButton', 'heroImage', 'aboutLabel', 'aboutTitle', 'aboutText', 'aboutImage', 'helpTitle', 'helpText'];
 
@@ -48,42 +48,37 @@ function checkPassword(pw, stored) {
   return real.length === test.length && crypto.timingSafeEqual(real, test);
 }
 
+function seedProducts() {
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(path.join(SEED_DIR, 'products.json'), 'utf8')); } catch { return []; }
+  const url = (f) => '/uploads/' + f;
+  return list.map((p, i) => ({
+    id: 'p_' + crypto.randomBytes(4).toString('hex'),
+    description: '', comparePrice: 0, sizes: ['S', 'M', 'L'], inStock: true, featured: false,
+    status: 'active', sku: '', trackStock: false, stock: {}, order: i,
+    ...p,
+    images: p.images.map(url),
+    colorImages: Object.fromEntries(Object.entries(p.colorImages || {}).map(([c, f]) => [c, url(f)])),
+    createdAt: new Date(Date.now() - i * 1000).toISOString(),
+  }));
+}
+
 function load() {
   if (fs.existsSync(DB_FILE)) {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     db.settings = { ...DEFAULT_SETTINGS, ...db.settings };
     db.settings.content ||= {};
-    for (const p of db.products) { p.status ||= 'active'; p.stock ||= {}; p.trackStock ??= false; p.sku ??= ''; }
+    for (const p of db.products) { p.status ||= 'active'; p.stock ||= {}; p.trackStock ??= false; p.sku ??= ''; p.colorImages ||= {}; }
     return db;
   }
-  // first run: seed with the first product
+  // first run: copy the starter photos and products from data/seed
   for (const f of fs.existsSync(SEED_DIR) ? fs.readdirSync(SEED_DIR) : []) {
-    fs.copyFileSync(path.join(SEED_DIR, f), path.join(UPLOAD_DIR, f));
+    if (f.endsWith('.jpg')) fs.copyFileSync(path.join(SEED_DIR, f), path.join(UPLOAD_DIR, f));
   }
   return {
     settings: { ...DEFAULT_SETTINGS },
     adminHash: null,
-    products: [
-      {
-        id: 'p_' + crypto.randomBytes(4).toString('hex'),
-        name: 'Polka Dot Knit Set',
-        description:
-          'A soft heather-grey knit three-piece: crew-neck sweater with a delicate black polka dot, a matching open vest and relaxed wide-leg trousers. Effortless, cosy and made for the holidays.',
-        price: 65,
-        comparePrice: 0,
-        category: 'Sets',
-        sizes: ['S', 'M', 'L'],
-        colors: ['Heather Grey'],
-        images: ['/uploads/polka-dot-knit-set.jpg'],
-        inStock: true,
-        featured: true,
-        status: 'active',
-        sku: '',
-        trackStock: false,
-        stock: {},
-        createdAt: new Date().toISOString(),
-      },
-    ],
+    products: seedProducts(),
     orders: [],
     visits: {},
     orderSeq: 1000,
@@ -180,7 +175,8 @@ function publicProduct(p) {
   const soldOut = p.trackStock ? p.sizes.filter((s) => stockLeft(p, s) <= 0) : [];
   const anyLeft = !p.trackStock || (p.sizes.length ? soldOut.length < p.sizes.length : stockLeft(p, '') > 0);
   const { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt } = p;
-  return { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt, inStock: p.inStock && anyLeft, soldOut };
+  const colorImages = Object.fromEntries(Object.entries(p.colorImages || {}).filter(([c]) => colors.includes(c)));
+  return { id, name, description, price, comparePrice, category, sizes, colors, images, colorImages, featured, createdAt, inStock: p.inStock && anyLeft, soldOut };
 }
 const isLive = (p) => p.status !== 'draft';
 
@@ -239,7 +235,7 @@ app.post('/api/orders', (req, res) => {
     if (!p.inStock) return res.status(400).json({ error: `"${p.name}" is out of stock.` });
     const size = clean(it.size, 20);
     if (p.sizes.length && !p.sizes.includes(size)) return res.status(400).json({ error: `Please choose a size for "${p.name}".` });
-    items.push({ productId: p.id, name: p.name, price: p.price, qty, size, color: clean(it.color, 40), image: p.images[0] || '' });
+    items.push({ productId: p.id, name: p.name, price: p.price, qty, size, color: clean(it.color, 40), image: (p.colorImages || {})[clean(it.color, 40)] || p.images[0] || '' });
   }
   if (!items.length) return res.status(400).json({ error: 'Your bag is empty.' });
   // check stock for each product + size, counting repeated lines together
@@ -374,6 +370,7 @@ function productFromBody(b, base = {}) {
     status: b.status === 'draft' ? 'draft' : 'active',
     sku: clean(b.sku, 40),
     trackStock: !!b.trackStock,
+    colorImages: Object.fromEntries(Object.entries(b.colorImages && typeof b.colorImages === 'object' ? b.colorImages : {}).filter(([c, u]) => typeof u === 'string' && u.startsWith('/uploads/')).slice(0, 30).map(([c, u]) => [clean(c, 40), u])),
     stock: Object.fromEntries(Object.entries(b.stock && typeof b.stock === 'object' ? b.stock : {}).slice(0, 30).map(([k, v]) => [clean(k, 40), Math.max(0, Math.min(99999, parseInt(v, 10) || 0))])),
     updatedAt: new Date().toISOString(),
   };

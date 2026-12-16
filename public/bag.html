@@ -24,7 +24,7 @@
     let s, byId = {}, sentCheckout = false;
 
     const feeFor = (sub) => (s.freeDeliveryOver > 0 && sub >= s.freeDeliveryOver ? 0 : Number(s.deliveryFee) || 0);
-    const items = () => bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: byId[i.productId].images[0] || i.image }));
+    const items = () => bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: (byId[i.productId].colorImages || {})[i.color] || byId[i.productId].images[0] || i.image }));
 
     function summary() {
       const list = items(), sub = list.reduce((t, i) => t + i.price * i.qty, 0), fee = feeFor(sub);

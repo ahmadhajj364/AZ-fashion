@@ -19,7 +19,7 @@
   <main>
     <section class="hero">
       <div class="hero-img">
-        <img id="heroImg" src="/uploads/polka-dot-knit-set.jpg" alt="">
+        <img id="heroImg" src="/uploads/check-jacket-cream.jpg" alt="">
         <div class="ribbon" aria-hidden="true">
           <span class="v"></span><span class="h"></span>
           <svg viewBox="0 0 120 90"><path d="M60 45C44 20 14 8 8 22s22 26 52 23Z" fill="#7c1e28"/><path d="M60 45c16-25 46-37 52-23S82 48 60 45Z" fill="#7c1e28"/><path d="M60 45C48 58 40 78 30 86l10 2c8-12 16-28 20-43Z" fill="#6a1922"/><path d="M60 45c12 13 20 33 30 41l-10 2C72 76 64 60 60 45Z" fill="#6a1922"/><path d="M60 45C44 24 20 14 14 24" stroke="#a83a46" stroke-width="2" fill="none" opacity=".6"/><path d="M60 45c16-21 40-31 46-21" stroke="#a83a46" stroke-width="2" fill="none" opacity=".6"/><ellipse cx="60" cy="45" rx="9" ry="8" fill="#8e2430"/></svg>
@@ -58,7 +58,7 @@
 
     <section class="sec" id="about">
       <div class="wrap note">
-        <div class="img reveal"><img id="aboutImg" src="/uploads/polka-dot-knit-set.jpg" alt="" loading="lazy"></div>
+        <div class="img reveal"><img id="aboutImg" src="/uploads/dot-set-beige.jpg" alt="" loading="lazy"></div>
         <div class="reveal">
           <div class="label" id="aboutLabel">About AZ</div>
           <h2 class="display" id="aboutTitle">Chosen one piece at a time</h2>
@@ -88,7 +88,9 @@
     function card(p) {
       const sale = p.comparePrice > p.price;
       const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Holiday Edit</span>' : '';
-      const quick = p.inStock && p.sizes.length
+      const quick = p.inStock && p.colors.length > 1
+        ? `<div class="quick"><a class="btn block" style="height:40px" href="/product?id=${encodeURIComponent(p.id)}">Choose colour &amp; size</a></div>`
+        : p.inStock && p.sizes.length
         ? `<div class="quick"><div class="q-label">Quick add · choose size</div><div class="sizes">${p.sizes.map((s) => (p.soldOut || []).includes(s) ? `<button type="button" disabled title="Sold out">${esc(s)}</button>` : `<button type="button" data-add="${esc(p.id)}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`
         : p.inStock ? `<div class="quick"><button class="btn block" style="height:40px" type="button" data-add="${esc(p.id)}" data-size="">Add to bag</button></div>` : '';
       return `<div class="card reveal">

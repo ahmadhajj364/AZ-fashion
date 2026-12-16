@@ -290,7 +290,7 @@ addEventListener('scroll', () => ($('#menu').hidden = true), { passive: true });
 
 // ---------- products: editor ----------
 let editing = null, d = null, dirty = false;
-const blank = () => ({ name: '', description: '', price: '', comparePrice: '', category: '', sizes: [], colors: [], images: [], inStock: true, featured: false, status: 'active', sku: '', trackStock: false, stock: {} });
+const blank = () => ({ name: '', description: '', price: '', comparePrice: '', category: '', sizes: [], colors: [], images: [], inStock: true, featured: false, status: 'active', sku: '', trackStock: false, stock: {}, colorImages: {} });
 
 function openEditor(p) {
   if (view === 'product' && !leaveEditor()) return;
@@ -306,7 +306,7 @@ function openEditor(p) {
   $('#pView').hidden = !p || p.status === 'draft';
   if (p) $('#pView').href = '/product?id=' + p.id;
   if (!products.length) loadProducts();
-  drawCatPick(); drawImgs(); drawChips('sizes'); drawChips('colors'); drawStock(); drawSale(); drawBadge(); drawPreview();
+  drawCatPick(); drawImgs(); drawChips('sizes'); drawChips('colors'); drawColorPhotos(); drawStock(); drawSale(); drawBadge(); drawPreview();
   dirty = false;
   show('product');
   history.replaceState(null, '', '#products');
@@ -360,17 +360,17 @@ function drawChips(key) {
     const vals = raw.split(',').map((s) => s.trim()).filter(Boolean);
     let added = false;
     for (const v of vals) if (!d[key].some((x) => x.toLowerCase() === v.toLowerCase()) && d[key].length < 30) { d[key].push(v.slice(0, 40)); added = true; }
-    if (added) { if (key === 'sizes') drawStock(); drawChips(key); touch(); $('input', box).focus(); }
+    if (added) { if (key === 'sizes') drawStock(); else drawColorPhotos(); drawChips(key); touch(); $('input', box).focus(); }
   };
   input.onkeydown = (e) => {
     if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) { e.preventDefault(); add(input.value); }
     else if (e.key === 'Enter') e.preventDefault();
-    else if (e.key === 'Backspace' && !input.value && d[key].length) { d[key].pop(); if (key === 'sizes') drawStock(); drawChips(key); touch(); $('input', box).focus(); }
+    else if (e.key === 'Backspace' && !input.value && d[key].length) { d[key].pop(); if (key === 'sizes') drawStock(); else drawColorPhotos(); drawChips(key); touch(); $('input', box).focus(); }
   };
   input.onblur = () => input.value.trim() && add(input.value);
   box.onclick = (e) => {
     const b = e.target.closest('[data-i]');
-    if (b) { d[key].splice(+b.dataset.i, 1); if (key === 'sizes') drawStock(); drawChips(key); touch(); return; }
+    if (b) { d[key].splice(+b.dataset.i, 1); if (key === 'sizes') drawStock(); else drawColorPhotos(); drawChips(key); touch(); return; }
     if (e.target === box) input.focus();
   };
 }
@@ -401,7 +401,22 @@ function drawImgs() {
   box.className = 'imgs' + (d.images.length ? '' : ' none');
   box.innerHTML = d.images.map((u, i) => `<div class="im" draggable="true" data-i="${i}"><img src="${esc(u)}" alt="">${i === 0 ? '<span class="main">Main photo</span>' : ''}<button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">✕</button></div>`).join('')
     + `<div class="drop" role="button" tabindex="0"><div><b>${d.images.length ? 'Add more' : 'Add photos'}</b>or drag them here</div></div>`;
+  drawColorPhotos();
 }
+
+// which photo belongs to which colour (the shop shows it when the colour is picked)
+function drawColorPhotos() {
+  const box = $('#colorPhotos');
+  for (const c of Object.keys(d.colorImages)) if (!d.colors.includes(c) || !d.images.includes(d.colorImages[c])) delete d.colorImages[c];
+  if (d.colors.length < 2 || d.images.length < 2) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="cp-h">Photo for each colour — shown when a customer picks that colour</div>' + d.colors.map((c) => `<div class="cp"><b>${esc(c)}</b><div class="ths">${d.images.map((u) => `<button type="button" class="${d.colorImages[c] === u ? 'on' : ''}" data-c="${esc(c)}" data-u="${esc(u)}" aria-label="Use this photo for ${esc(c)}"><img src="${esc(u)}" alt=""></button>`).join('')}</div></div>`).join('');
+}
+$('#colorPhotos').onclick = (e) => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  const { c, u } = b.dataset;
+  if (d.colorImages[c] === u) delete d.colorImages[c]; else d.colorImages[c] = u;
+  drawColorPhotos(); touch();
+};
 $('#pImgs').addEventListener('click', (e) => {
   const rm = e.target.closest('[data-rm]');
   if (rm) { d.images.splice(+rm.dataset.rm, 1); drawImgs(); touch(); return; }

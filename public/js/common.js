@@ -47,7 +47,7 @@ const AZ = (() => {
   };
   function updateCount() { document.querySelectorAll('.bag-count').forEach((el) => { const n = bag.count(); el.textContent = n || ''; el.dataset.n = n; }); }
   function addToBag(p, size, color, qty = 1) {
-    bag.add({ productId: p.id, name: p.name, price: p.price, image: p.images[0] || '', size, color, qty });
+    bag.add({ productId: p.id, name: p.name, price: p.price, image: (p.colorImages || {})[color] || p.images[0] || '', size, color, qty });
     adEvent('AddToCart', { value: p.price * qty, ids: [p.id], name: p.name, qty });
     openBag();
   }
@@ -136,7 +136,7 @@ const AZ = (() => {
   async function renderBag() {
     const list = await products();
     const byId = Object.fromEntries(list.map((p) => [p.id, p]));
-    const items = bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: byId[i.productId].images[0] || i.image }));
+    const items = bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: (byId[i.productId].colorImages || {})[i.color] || byId[i.productId].images[0] || i.image }));
     bag.set(items);
     const body = $('#bagBody'), foot = $('#bagFoot');
     if (!items.length) {

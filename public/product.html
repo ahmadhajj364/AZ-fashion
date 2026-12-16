@@ -97,6 +97,17 @@
         addEventListener('scroll', check, { passive: true }); check();
       }
 
+      // show the photo of the chosen colour first
+      const showColor = (c) => {
+        const u = (p.colorImages || {})[c]; if (!u) return;
+        const shots = box.querySelector('.shots');
+        const img = [...shots.querySelectorAll('img')].find((x) => x.getAttribute('src') === u);
+        if (!img) return;
+        shots.prepend(img);
+        img.loading = 'eager';
+        shots.scrollTo({ left: 0, behavior: 'smooth' });
+        if (shots.getBoundingClientRect().top < 0) shots.scrollIntoView({ behavior: 'smooth' });
+      };
       const pick = (boxId, lbl, set) => {
         const el = document.getElementById(boxId); if (!el) return;
         el.addEventListener('click', (e) => {
@@ -106,7 +117,7 @@
         });
       };
       pick('sizes', 'sizeLbl', (v) => (size = v));
-      pick('colors', 'colorLbl', (v) => (color = v));
+      pick('colors', 'colorLbl', (v) => { color = v; showColor(v); });
 
       box.addEventListener('click', (e) => {
         const q = e.target.closest('[data-q]');

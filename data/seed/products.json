@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Check Knit Jacket",
+    "category": "Jackets",
+    "price": 35,
+    "featured": true,
+    "description": "Soft fuzzy-knit jacket in a fine check, finished with gold buttons and two patch pockets.",
+    "colors": [
+      "Grey",
+      "Cream",
+      "Black"
+    ],
+    "images": [
+      "check-jacket-cream.jpg",
+      "check-jacket-grey.jpg",
+      "check-jacket-black.jpg"
+    ],
+    "colorImages": {
+      "Grey": "check-jacket-grey.jpg",
+      "Cream": "check-jacket-cream.jpg",
+      "Black": "check-jacket-black.jpg"
+    }
+  },
+  {
+    "name": "Heart Argyle Sweater",
+    "category": "Sweaters",
+    "price": 27,
+    "featured": true,
+    "description": "Relaxed crew-neck sweater with an argyle pattern of pastel hearts. Ribbed neck, cuffs and hem.",
+    "colors": [
+      "Brown",
+      "Cream"
+    ],
+    "images": [
+      "heart-sweater-brown.jpg",
+      "heart-sweater-cream.jpg"
+    ],
+    "colorImages": {
+      "Brown": "heart-sweater-brown.jpg",
+      "Cream": "heart-sweater-cream.jpg"
+    }
+  },
+  {
+    "name": "Polka Dot Knit Set",
+    "category": "Sets",
+    "price": 45,
+    "featured": true,
+    "description": "Three-piece knit set: a dotted crew-neck sweater, a matching open vest and relaxed wide-leg trousers.",
+    "colors": [
+      "Black",
+      "Mauve Grey",
+      "Light Beige"
+    ],
+    "images": [
+      "dot-set-beige.jpg",
+      "dot-set-black.jpg",
+      "dot-set-mauve.jpg"
+    ],
+    "colorImages": {
+      "Black": "dot-set-black.jpg",
+      "Mauve Grey": "dot-set-mauve.jpg",
+      "Light Beige": "dot-set-beige.jpg"
+    }
+  },
+  {
+    "name": "Zip Knit Dress",
+    "category": "Dresses",
+    "price": 35,
+    "featured": false,
+    "description": "Fitted rib-knit dress with a high neck and a long asymmetric zip down the front. Long sleeves, above-the-knee length.",
+    "colors": [
+      "Beige",
+      "Black",
+      "Dark Brown",
+      "Plum"
+    ],
+    "images": [
+      "zip-dress-beige.jpg",
+      "zip-dress-black.jpg",
+      "zip-dress-brown.jpg",
+      "zip-dress-plum.jpg"
+    ],
+    "colorImages": {
+      "Beige": "zip-dress-beige.jpg",
+      "Black": "zip-dress-black.jpg",
+      "Dark Brown": "zip-dress-brown.jpg",
+      "Plum": "zip-dress-plum.jpg"
+    }
+  },
+  {
+    "name": "Striped Knit Cardigan",
+    "category": "Cardigans",
+    "price": 29,
+    "featured": false,
+    "description": "Cropped crew-neck cardigan in bold stripes, fastened with gold buttons.",
+    "colors": [
+      "Navy & White",
+      "Cream & Olive",
+      "Olive & Cream",
+      "White & Black",
+      "Black & White"
+    ],
+    "images": [
+      "stripe-cardigan-navy.jpg",
+      "stripe-cardigan-cream-olive.jpg",
+      "stripe-cardigan-olive.jpg",
+      "stripe-cardigan-white-black.jpg",
+      "stripe-cardigan-black.jpg"
+    ],
+    "colorImages": {
+      "Navy & White": "stripe-cardigan-navy.jpg",
+      "Cream & Olive": "stripe-cardigan-cream-olive.jpg",
+      "Olive & Cream": "stripe-cardigan-olive.jpg",
+      "White & Black": "stripe-cardigan-white-black.jpg",
+      "Black & White": "stripe-cardigan-black.jpg"
+    }
+  },
+  {
+    "name": "Fur Trim Zip Cardigan",
+    "category": "Cardigans",
+    "price": 39,
+    "featured": true,
+    "description": "Fitted rib-knit cardigan with a full-length zip, a fluffy fur-trim collar and matching cuffs. Cinched at the waist for a neat shape.",
+    "colors": [
+      "Burgundy",
+      "Brown",
+      "Cream",
+      "Black"
+    ],
+    "images": [
+      "fur-cardigan-all.jpg"
+    ],
+    "colorImages": {}
+  },
+  {
+    "name": "Rosette Knit Cardigan",
+    "category": "Cardigans",
+    "price": 32,
+    "featured": true,
+    "description": "Relaxed V-neck cardigan with knitted rosettes and contrast piping along the edges. Soft, cosy and easy to layer.",
+    "colors": [
+      "Rust Red",
+      "Brown",
+      "Beige",
+      "Charcoal"
+    ],
+    "images": [
+      "flower-cardigan-all.jpg"
+    ],
+    "colorImages": {}
+  }
+]
