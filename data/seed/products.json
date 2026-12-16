@@ -128,9 +128,18 @@
       "Black"
     ],
     "images": [
+      "fur-cardigan-burgundy.jpg",
+      "fur-cardigan-brown.jpg",
+      "fur-cardigan-cream.jpg",
+      "fur-cardigan-black.jpg",
       "fur-cardigan-all.jpg"
     ],
-    "colorImages": {}
+    "colorImages": {
+      "Burgundy": "fur-cardigan-burgundy.jpg",
+      "Brown": "fur-cardigan-brown.jpg",
+      "Cream": "fur-cardigan-cream.jpg",
+      "Black": "fur-cardigan-black.jpg"
+    }
   },
   {
     "name": "Rosette Knit Cardigan",
@@ -145,8 +154,17 @@
       "Charcoal"
     ],
     "images": [
+      "flower-cardigan-brown.jpg",
+      "flower-cardigan-charcoal.jpg",
+      "flower-cardigan-red.jpg",
+      "flower-cardigan-beige.jpg",
       "flower-cardigan-all.jpg"
     ],
-    "colorImages": {}
+    "colorImages": {
+      "Rust Red": "flower-cardigan-red.jpg",
+      "Brown": "flower-cardigan-brown.jpg",
+      "Beige": "flower-cardigan-beige.jpg",
+      "Charcoal": "flower-cardigan-charcoal.jpg"
+    }
   }
 ]
