@@ -60,7 +60,7 @@ function go(tab) {
   if (!leaveEditor()) return;
   show(tab);
   ({ overview: loadStats, orders: loadOrders, products: loadProducts, content: loadContent, settings: loadSettings })[tab]().catch((x) => toast(esc(x.message)));
-  history.replaceState(null, '', '#' + tab);
+  history.replaceState(null, '', location.pathname + location.search + '#' + tab);
 }
 $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
 
@@ -426,7 +426,7 @@ function openEditor(p) {
   drawCatPick(); drawImgs(); drawChips('sizes'); drawChips('colors'); drawColorPhotos(); drawStock(); drawSale(); drawBadge(); drawPreview();
   dirty = false;
   show('product');
-  history.replaceState(null, '', '#products');
+  history.replaceState(null, '', location.pathname + location.search + '#products');
   if (!p) setTimeout(() => $('#fName').focus(), 50);
   f.scrollTop = 0;
 }
@@ -650,7 +650,7 @@ async function loadSettings() {
   const s = await api('/api/admin/settings');
   const f = $('#setForm');
   for (const [k, v] of Object.entries(s)) if (f[k] && typeof v !== 'object') f[k].value = v;
-  f.newPassword.value = '';
+  $('#pw1').value = ''; $('#pw2').value = ''; $('#pwErr').textContent = '';
   $('#setErr').textContent = '';
   $('#pixelStatus').innerHTML = [['Meta', s.metaPixelId], ['TikTok', s.tiktokPixelId], ['Google', s.googleTagId]].map(([n, v]) => `<span class="badge ${v ? 'green' : ''}">${n} ${v ? 'on' : 'off'}</span>`).join('');
 }
@@ -659,6 +659,17 @@ $('#setForm').onsubmit = async (e) => {
   const body = Object.fromEntries(new FormData(e.target));
   try { await api('/api/admin/settings', { method: 'PUT', body }); toast('Settings saved'); loadSettings(); }
   catch (x) { $('#setErr').textContent = x.message; }
+};
+
+$('#pwSave').onclick = async () => {
+  const a = $('#pw1').value, b = $('#pw2').value, err = $('#pwErr');
+  err.textContent = '';
+  if (a.length < 8) { err.textContent = 'The password must be at least 8 characters.'; return $('#pw1').focus(); }
+  if (a !== b) { err.textContent = "The two passwords don't match."; return $('#pw2').focus(); }
+  $('#pwSave').disabled = true;
+  try { await api('/api/admin/settings', { method: 'PUT', body: { newPassword: a } }); $('#pw1').value = ''; $('#pw2').value = ''; toast('Password changed. Use the new one next time you log in.', 5000); }
+  catch (x) { err.textContent = x.message; }
+  $('#pwSave').disabled = false;
 };
 
 // ---------- start ----------

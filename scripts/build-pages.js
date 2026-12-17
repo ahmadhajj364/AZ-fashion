@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PUB = path.join(ROOT, 'public');
-const OUT = ROOT;
+const OUT = process.env.OUT || ROOT; // set OUT to build somewhere else (for testing)
 const REPO_PATH = '/AZ-fashion/'; // GitHub Pages folder; on a custom domain the site sits at /
 
 // absolute links ("/css/..", "/product?id=..") become links relative to the site folder
