@@ -38,10 +38,10 @@ function waNumber(phone) {
 }
 
 // ---------- auth ----------
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#pw').focus(); }
+function showLogin() { $('#app').hidden = true; $('#login').hidden = false; ($('#em').value ? $('#pw') : $('#em')).focus(); }
 $('#loginForm').onsubmit = async (e) => {
   e.preventDefault();
-  try { await api('/api/admin/login', { method: 'POST', body: { password: $('#pw').value } }); $('#pw').value = ''; start(); }
+  try { await api('/api/admin/login', { method: 'POST', body: { email: $('#em').value, password: $('#pw').value } }); $('#pw').value = ''; start(); }
   catch (x) { $('#loginErr').textContent = x.message; }
 };
 $('#logout').onclick = async () => { await api('/api/admin/logout', { method: 'POST' }).catch(() => {}); location.reload(); };
