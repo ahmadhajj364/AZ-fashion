@@ -64,7 +64,7 @@ const AZ = (() => {
             <button class="icon-btn menu-btn" aria-label="Open menu" data-open="menu">${icons.menu}</button>
             <nav class="nav" aria-label="Main">${hol}<a href="/#shop">Shop All</a>${catLinks}<a href="/#about">About</a></nav>
           </div>
-          <a href="/" class="logo" aria-label="AZ Fashion home"><img src="/img/logo-dark.png" alt="AZ Fashion" width="420" height="298"></a>
+          <a href="/" class="logo" aria-label="AZ Fashion home"><img src="/img/logo-dark.png" alt="AZ Fashion" width="516" height="461"></a>
           <div class="tools">
             <button class="icon-btn" aria-label="Search" data-open="search">${icons.search}</button>
             <button class="icon-btn" aria-label="Shopping bag" data-open="bag">${icons.bag}<span class="bag-count"></span></button>
@@ -101,7 +101,7 @@ const AZ = (() => {
       <footer class="site-footer">
         <div class="wrap">
           <div class="cols">
-            <div class="brand"><img src="/img/logo-mark-light.png" alt="AZ Fashion"><p style="max-width:300px;margin:0">Women's clothing from Lebanon. Delivered to your door, paid in cash when it arrives.</p></div>
+            <div class="brand"><img src="/img/logo-light.png" alt="AZ Fashion"><p style="max-width:300px;margin:0">Women's clothing from Lebanon. Delivered to your door, paid in cash when it arrives.</p></div>
             <div><h4>Shop</h4><ul><li><a href="/#shop">Shop All</a></li>${cats.slice(0, 4).map((c) => `<li><a href="/?c=${encodeURIComponent(c)}#shop">${esc(c)}</a></li>`).join('')}</ul></div>
             <div><h4>Help</h4><ul>
               <li><a href="${waLink('Hello AZ Fashion! I have a question.')}" target="_blank" rel="noopener">WhatsApp ${esc(settings.phoneDisplay)}</a></li>
