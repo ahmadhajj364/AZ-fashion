@@ -205,13 +205,13 @@ body.xmas .ribbon { display: block; }
 .help p { margin: 6px 0 0; color: var(--muted); }
 
 /* ---------- footer ---------- */
-.site-footer { background: var(--ink); color: rgba(255,255,255,.7); font-size: 14px; padding: 64px 0 28px; }
+.site-footer { background: #f1ebe1; color: var(--ink-2); font-size: 14px; padding: 64px 0 28px; border-top: 1px solid var(--line); }
 .site-footer .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; }
 .site-footer .brand img { height: 84px; width: auto; margin-bottom: 16px; }
-.site-footer h4 { color: #fff; font-size: 13px; font-weight: 500; margin: 0 0 14px; }
+.site-footer h4 { color: var(--ink); font-size: 13px; font-weight: 600; margin: 0 0 14px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.site-footer a:hover { color: #fff; }
-.site-footer .bottom { margin-top: 48px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; }
+.site-footer a:hover { color: var(--wine); }
+.site-footer .bottom { margin-top: 48px; padding-top: 20px; border-top: 1px solid #ddd3c4; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #7a7068; }
 @media (max-width: 860px) { .site-footer .cols { grid-template-columns: 1fr 1fr; } .site-footer .brand { grid-column: 1 / -1; } }
 
 .wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 30; width: 54px; height: 54px; border-radius: 50%; background: #1f9d55; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); transition: transform .2s; }
@@ -332,3 +332,17 @@ table.sizes th { font-weight: 500; }
 /* closed drawers are hidden from keyboard and screen readers */
 .drawer, .search { visibility: hidden; transition: transform .4s var(--ease), visibility 0s .4s; }
 .drawer.on, .search.on { visibility: visible; transition: transform .4s var(--ease); }
+
+/* size finder */
+.finder { background: var(--paper); border: 1px solid var(--line); padding: 18px; margin: 4px 0 18px; }
+.finder h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.finder .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.finder label { font-size: 12.5px; color: var(--ink-2); display: grid; gap: 5px; }
+.finder input { height: 44px; border: 1px solid var(--line); background: var(--bg); padding: 0 12px; font: inherit; font-size: 16px; width: 100%; }
+.finder input:focus { outline: none; border-color: var(--ink); }
+.finder .result { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.finder .result b.sz { font-family: var(--serif, inherit); font-size: 28px; color: var(--wine); margin: 0 4px; }
+.finder .result .btn { height: 42px; padding: 0 18px; }
+table.sizes tr.match td { background: #f4e9e3; font-weight: 600; }
+.link.find { margin-right: 14px; }
+@media (max-width: 480px) { .finder .fields { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .finder input { padding: 0 8px; } }

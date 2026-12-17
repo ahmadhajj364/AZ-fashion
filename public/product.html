@@ -20,15 +20,25 @@
   <div class="modal" id="sizeGuide" hidden>
     <div class="box" role="dialog" aria-label="Size guide">
       <header><h2 class="display">Size guide</h2><button class="icon-btn" aria-label="Close" data-sg-close>✕</button></header>
-      <p class="muted" style="margin:0;font-size:14px">Body measurements in centimetres. Fits can vary by piece — message us and we'll tell you the exact measurements.</p>
+      <div class="finder">
+        <h3>Find your size</h3>
+        <p class="muted" style="margin:0;font-size:13.5px">Enter your measurements in cm — fill in one or all three.</p>
+        <div class="fields">
+          <label>Bust<input id="mBust" type="number" inputmode="decimal" min="60" max="160" placeholder="e.g. 88"></label>
+          <label>Waist<input id="mWaist" type="number" inputmode="decimal" min="50" max="150" placeholder="e.g. 70"></label>
+          <label>Hips<input id="mHips" type="number" inputmode="decimal" min="70" max="170" placeholder="e.g. 96"></label>
+        </div>
+        <div class="result" id="mResult" hidden></div>
+      </div>
+      <p class="muted" style="margin:0;font-size:13px">Body measurements in centimetres. Fits can vary by piece — message us and we'll tell you the exact measurements.</p>
       <table class="sizes">
         <thead><tr><th>Size</th><th>Bust</th><th>Waist</th><th>Hips</th></tr></thead>
         <tbody>
-          <tr><td>XS</td><td>80–84</td><td>62–66</td><td>88–92</td></tr>
-          <tr><td>S</td><td>84–88</td><td>66–70</td><td>92–96</td></tr>
-          <tr><td>M</td><td>88–94</td><td>70–76</td><td>96–102</td></tr>
-          <tr><td>L</td><td>94–100</td><td>76–82</td><td>102–108</td></tr>
-          <tr><td>XL</td><td>100–106</td><td>82–88</td><td>108–114</td></tr>
+          <tr data-s="XS"><td>XS</td><td>80–84</td><td>62–66</td><td>88–92</td></tr>
+          <tr data-s="S"><td>S</td><td>84–88</td><td>66–70</td><td>92–96</td></tr>
+          <tr data-s="M"><td>M</td><td>88–94</td><td>70–76</td><td>96–102</td></tr>
+          <tr data-s="L"><td>L</td><td>94–100</td><td>76–82</td><td>102–108</td></tr>
+          <tr data-s="XL"><td>XL</td><td>100–106</td><td>82–88</td><td>108–114</td></tr>
         </tbody>
       </table>
       <a class="btn wa block" id="sgWa" href="#" target="_blank" rel="noopener"></a>
@@ -67,7 +77,7 @@
             <div class="price"><span class="now ${sale ? 'sale' : ''}">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
 
             ${p.colors.length ? `<div class="opt"><div class="top"><span>Colour: <b id="colorLbl">${esc(color || 'Choose')}</b></span></div><div class="choices" id="colors">${p.colors.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === color ? 'on' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
-            ${p.sizes.length ? `<div class="opt"><div class="top"><span>Size: <b id="sizeLbl">${esc(size || 'Choose')}</b></span><button class="link" type="button" data-sg>Size guide</button></div><div class="choices" id="sizes">${p.sizes.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === size ? 'on' : ''}" ${soldOut.includes(v) ? 'disabled title="Sold out"' : ''}>${esc(v)}</button>`).join('')}</div></div>` : ''}
+            ${p.sizes.length ? `<div class="opt"><div class="top"><span>Size: <b id="sizeLbl">${esc(size || 'Choose')}</b></span><span><button class="link find" type="button" data-sg>Find my size</button><button class="link" type="button" data-sg>Size guide</button></span></div><div class="choices" id="sizes">${p.sizes.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === size ? 'on' : ''}" ${soldOut.includes(v) ? 'disabled title="Sold out"' : ''}>${esc(v)}</button>`).join('')}</div></div>` : ''}
 
             ${p.inStock ? `
             <div class="actions">
@@ -126,6 +136,32 @@
       });
       const sg = document.getElementById('sizeGuide');
       sg.addEventListener('click', (e) => { if (e.target === sg || e.target.closest('[data-sg-close]')) sg.hidden = true; });
+      // size finder: picks the size that fits the largest measurement
+      const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+      const TOPS = { mBust: [84, 88, 94, 100, 106], mWaist: [66, 70, 76, 82, 88], mHips: [92, 96, 102, 108, 114] };
+      const res = document.getElementById('mResult');
+      const findSize = () => {
+        let idx = -1, over = false;
+        for (const id in TOPS) {
+          const v = parseFloat(document.getElementById(id).value);
+          if (!(v > 40)) continue;
+          let i = TOPS[id].findIndex((t) => v <= t);
+          if (i < 0) { i = SIZES.length - 1; over = true; }
+          idx = Math.max(idx, i);
+        }
+        sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.toggle('match', idx >= 0 && r.dataset.s === SIZES[idx]));
+        if (idx < 0) { res.hidden = true; return; }
+        const s = SIZES[idx], has = p.sizes.includes(s) && !soldOut.includes(s);
+        res.hidden = false;
+        res.innerHTML = over
+          ? `<span>You're above our XL chart — message us and we'll check this piece for you.</span>`
+          : `<span>Your size:<b class="sz">${s}</b></span>` + (has ? `<button class="btn" type="button" id="mPick">Select ${s}</button>` : p.sizes.length ? `<span class="muted" style="font-size:13px">${soldOut.includes(s) ? 'Sold out in ' + s : 'Not available in ' + s} for this piece</span>` : '');
+        document.getElementById('mPick')?.addEventListener('click', () => { document.querySelector(`#sizes button[data-v="${s}"]`)?.click(); sg.hidden = true; });
+        try { localStorage.setItem('az_meas', JSON.stringify(Object.fromEntries(Object.keys(TOPS).map((k) => [k, document.getElementById(k).value])))); } catch {}
+      };
+      try { const m = JSON.parse(localStorage.getItem('az_meas') || '{}'); for (const k in m) if (TOPS[k]) document.getElementById(k).value = m[k]; } catch {}
+      Object.keys(TOPS).forEach((k) => document.getElementById(k).addEventListener('input', findSize));
+      findSize();
       document.getElementById('sgWa').innerHTML = icons.wa + ' Ask us about the fit';
       document.getElementById('sgWa').href = waLink(`Hello AZ Fashion! Can you send me the measurements of "${p.name}"?`);
 

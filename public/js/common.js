@@ -101,7 +101,7 @@ const AZ = (() => {
       <footer class="site-footer">
         <div class="wrap">
           <div class="cols">
-            <div class="brand"><img src="/img/logo-light.png" alt="AZ Fashion"><p style="max-width:300px;margin:0">Women's clothing from Lebanon. Delivered to your door, paid in cash when it arrives.</p></div>
+            <div class="brand"><img src="/img/logo-dark.png" alt="AZ Fashion"><p style="max-width:300px;margin:0">Women's clothing from Lebanon. Delivered to your door, paid in cash when it arrives.</p></div>
             <div><h4>Shop</h4><ul><li><a href="/#shop">Shop All</a></li>${cats.slice(0, 4).map((c) => `<li><a href="/?c=${encodeURIComponent(c)}#shop">${esc(c)}</a></li>`).join('')}</ul></div>
             <div><h4>Help</h4><ul>
               <li><a href="${waLink('Hello AZ Fashion! I have a question.')}" target="_blank" rel="noopener">WhatsApp ${esc(settings.phoneDisplay)}</a></li>
