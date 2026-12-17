@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>window.AZ_ROOT=(location.pathname+'/').indexOf('/AZ-fashion/')===0?'/AZ-fashion/':'/';document.write('<base href="'+window.AZ_ROOT+'">');</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AZ Fashion</title>
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap">
+    <div class="crumbs"><a href="./">Home</a> / <a href="./#shop">Shop</a> / <span id="crumb"></span></div>
+    <div id="pdp"></div>
+  </main>
+  <div class="sticky-buy" id="stickyBuy"></div>
+
+  <div class="modal" id="sizeGuide" hidden>
+    <div class="box" role="dialog" aria-label="Size guide">
+      <header><h2 class="display">Size guide</h2><button class="icon-btn" aria-label="Close" data-sg-close>✕</button></header>
+      <div class="finder">
+        <h3>Find your size</h3>
+        <p class="muted" style="margin:0;font-size:13.5px">Enter your measurements in cm — fill in one or all three.</p>
+        <div class="fields">
+          <label>Bust<input id="mBust" type="number" inputmode="decimal" min="60" max="160" placeholder="e.g. 88"></label>
+          <label>Waist<input id="mWaist" type="number" inputmode="decimal" min="50" max="150" placeholder="e.g. 70"></label>
+          <label>Hips<input id="mHips" type="number" inputmode="decimal" min="70" max="170" placeholder="e.g. 96"></label>
+        </div>
+        <div class="result" id="mResult" hidden></div>
+      </div>
+      <p class="muted" id="fitLine" style="margin:0 0 6px;font-size:13px" hidden></p>
+      <p class="muted" style="margin:0;font-size:13px">Body measurements in centimetres. Fits can vary by piece — message us and we'll tell you the exact measurements.</p>
+      <table class="sizes">
+        <thead><tr><th>Size</th><th>Bust</th><th>Waist</th><th>Hips</th></tr></thead>
+        <tbody>
+          <tr data-s="XS"><td>XS</td><td>80–84</td><td>62–66</td><td>88–92</td></tr>
+          <tr data-s="S"><td>S</td><td>84–88</td><td>66–70</td><td>92–96</td></tr>
+          <tr data-s="M"><td>M</td><td>88–94</td><td>70–76</td><td>96–102</td></tr>
+          <tr data-s="L"><td>L</td><td>94–100</td><td>76–82</td><td>102–108</td></tr>
+          <tr data-s="XL"><td>XL</td><td>100–106</td><td>82–88</td><td>108–114</td></tr>
+        </tbody>
+      </table>
+      <a class="btn wa block" id="sgWa" href="#" target="_blank" rel="noopener"></a>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/supabase.js"></script><script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  {
+    const { icons, money, esc, waLink } = AZ;
+    const id = new URLSearchParams(location.search).get('id');
+
+    AZ.init().then(async (s) => {
+      const p = (await AZ.products()).find((x) => x.id === id);
+      const box = document.getElementById('pdp');
+      if (!p) { box.innerHTML = '<p class="empty" style="padding:80px 0">This piece is no longer available. <a class="link" href="./#shop">Back to the shop</a></p>'; return; }
+
+      document.title = p.name + ' — AZ Fashion';
+      document.getElementById('crumb').textContent = p.name;
+      AZ.adEvent('ViewContent', { value: p.price, ids: [p.id], name: p.name });
+
+      const sale = p.comparePrice > p.price;
+      const imgs = p.images.length ? p.images : [''];
+      const soldOut = p.soldOut || [];
+      let size = p.sizes.length === 1 && !soldOut.includes(p.sizes[0]) ? p.sizes[0] : '', color = p.colors.length === 1 ? p.colors[0] : '', qty = 1;
+      const fee = Number(s.deliveryFee) || 0;
+
+      box.innerHTML = `
+        <div class="pdp">
+          <div class="shots ${imgs.length === 1 ? 'one' : ''}">${imgs.map((u, i) => `<img src="${esc(u)}" alt="${esc(p.name)}${i ? ' — photo ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''}>`).join('')}</div>
+          <div class="buy">
+            ${p.category ? `<div class="label">${esc(p.category)}</div>` : ''}
+            <h1 class="display">${esc(p.name)}</h1>
+            <div class="price"><span class="now ${sale ? 'sale' : ''}">${money(p.price)}</span>${sale ? `<span class="was">${money(p.comparePrice)}</span>` : ''}</div>
+
+            ${p.colors.length ? `<div class="opt"><div class="top"><span>Colour: <b id="colorLbl">${esc(color || 'Choose')}</b></span></div><div class="choices" id="colors">${p.colors.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === color ? 'on' : ''}">${esc(v)}</button>`).join('')}</div></div>` : ''}
+            ${p.sizes.length ? `<div class="opt"><div class="top"><span>Size: <b id="sizeLbl">${esc(size || 'Choose')}</b></span><span><button class="link find" type="button" data-sg>Find my size</button><button class="link" type="button" data-sg>Size guide</button></span></div><div class="choices" id="sizes">${p.sizes.map((v) => `<button type="button" data-v="${esc(v)}" class="${v === size ? 'on' : ''}" ${soldOut.includes(v) ? 'disabled title="Sold out"' : ''}>${esc(v)}</button>`).join('')}</div></div>` : ''}
+
+            ${p.inStock ? `
+            <div class="actions">
+              <div class="stepper"><button type="button" data-q="-1" aria-label="Less">−</button><span id="qty">1</span><button type="button" data-q="1" aria-label="More">+</button></div>
+              <button class="btn" type="button" id="addBtn">Add to bag</button>
+              <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">${icons.wa} Order on WhatsApp</a>
+            </div>` : `<p class="out">Sold out</p><a class="btn wa block" href="${waLink(`Hello AZ Fashion! Will "${p.name}" be back in stock?`)}" target="_blank" rel="noopener">${icons.wa} Tell me when it's back</a>`}
+
+            <div class="assure">
+              <div>${icons.cash} Cash on delivery</div>
+              <div>${icons.truck} Delivery all over Lebanon · ${esc(s.deliveryDays)}${fee ? ' · ' + money(fee) : ''}</div>
+              <div>${icons.swap} Exchanges within 3 days</div>
+            </div>
+
+            ${p.description ? `<details class="acc" open><summary>Description</summary><div class="body">${esc(p.description)}</div></details>` : ''}
+            <details class="acc"><summary>Delivery &amp; payment</summary><div class="body">We deliver all over Lebanon, usually in ${esc(s.deliveryDays)}${fee ? `, for ${money(fee)}` : ''}${s.freeDeliveryOver > 0 ? ` (free on orders over ${money(s.freeDeliveryOver)})` : ''}.\nYou pay in cash when your order arrives. We'll message you on WhatsApp to confirm your order first.</div></details>
+            <details class="acc"><summary>Exchanges</summary><div class="body">Wrong size? You can exchange within 3 days of delivery, as long as the piece is unworn with its tags. <a class="link" href="terms.html#exchanges">Read more</a></div></details>
+          </div>
+        </div>`;
+
+      const sticky = document.getElementById('stickyBuy');
+      if (p.inStock) {
+        sticky.innerHTML = `<div class="t"><b>${esc(p.name)}</b>${money(p.price)}</div><button class="btn" type="button" id="stickyAdd">Add to bag</button>`;
+        document.body.classList.add('has-sticky');
+        const addBtn = document.getElementById('addBtn');
+        const check = () => sticky.classList.toggle('show', addBtn.getBoundingClientRect().bottom < 0);
+        addEventListener('scroll', check, { passive: true }); check();
+      }
+
+      // show the photo of the chosen colour first
+      const showColor = (c) => {
+        const u = (p.colorImages || {})[c]; if (!u) return;
+        const shots = box.querySelector('.shots');
+        const img = [...shots.querySelectorAll('img')].find((x) => x.getAttribute('src') === u);
+        if (!img) return;
+        shots.prepend(img);
+        img.loading = 'eager';
+        shots.scrollTo({ left: 0, behavior: 'smooth' });
+        if (shots.getBoundingClientRect().top < 0) shots.scrollIntoView({ behavior: 'smooth' });
+      };
+      const pick = (boxId, lbl, set) => {
+        const el = document.getElementById(boxId); if (!el) return;
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest('button'); if (!b || b.disabled) return;
+          el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          set(b.dataset.v); document.getElementById(lbl).textContent = b.dataset.v; updateWa();
+        });
+      };
+      pick('sizes', 'sizeLbl', (v) => (size = v));
+      pick('colors', 'colorLbl', (v) => { color = v; showColor(v); });
+
+      box.addEventListener('click', (e) => {
+        const q = e.target.closest('[data-q]');
+        if (q) { qty = Math.min(20, Math.max(1, qty + +q.dataset.q)); document.getElementById('qty').textContent = qty; updateWa(); }
+        if (e.target.closest('[data-sg]')) document.getElementById('sizeGuide').hidden = false;
+      });
+      const sg = document.getElementById('sizeGuide');
+      sg.addEventListener('click', (e) => { if (e.target === sg || e.target.closest('[data-sg-close]')) sg.hidden = true; });
+      // size finder: picks the size that fits the largest measurement
+      const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+      const TOPS = { mBust: [84, 88, 94, 100, 106], mWaist: [66, 70, 76, 82, 88], mHips: [92, 96, 102, 108, 114] };
+      const res = document.getElementById('mResult');
+      const findSize = () => {
+        let idx = -1, over = false;
+        for (const id in TOPS) {
+          const v = parseFloat(document.getElementById(id).value);
+          if (!(v > 40)) continue;
+          let i = TOPS[id].findIndex((t) => v <= t);
+          if (i < 0) { i = SIZES.length - 1; over = true; }
+          idx = Math.max(idx, i);
+        }
+        if (idx < 0) { sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.remove('match')); res.hidden = true; return; }
+        const body = SIZES[idx], shift = p.fit === 'small' ? 1 : p.fit === 'large' ? -1 : 0;
+        if (shift === 1 && idx === SIZES.length - 1) over = true;
+        idx = Math.max(0, Math.min(SIZES.length - 1, idx + shift));
+        sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.toggle('match', r.dataset.s === SIZES[idx]));
+        const fitNote = shift && SIZES[idx] !== body ? `<small class="muted" style="display:block;font-size:12.5px">This piece runs ${p.fit} — normally you're ${body}</small>` : '';
+        const s = SIZES[idx], has = p.sizes.includes(s) && !soldOut.includes(s);
+        res.hidden = false;
+        res.innerHTML = over
+          ? `<span>You're above our XL chart — message us and we'll check this piece for you.</span>`
+          : `<span>Your size:<b class="sz">${s}</b>${fitNote}</span>` + (has ? `<button class="btn" type="button" id="mPick">Select ${s}</button>` : p.sizes.length ? `<span class="muted" style="font-size:13px">${soldOut.includes(s) ? 'Sold out in ' + s : 'Not available in ' + s} for this piece</span>` : '');
+        document.getElementById('mPick')?.addEventListener('click', () => { document.querySelector(`#sizes button[data-v="${s}"]`)?.click(); sg.hidden = true; });
+        try { localStorage.setItem('az_meas', JSON.stringify(Object.fromEntries(Object.keys(TOPS).map((k) => [k, document.getElementById(k).value])))); } catch {}
+      };
+      if (p.fit === 'small' || p.fit === 'large') { const fl = document.getElementById('fitLine'); fl.hidden = false; fl.innerHTML = `<b>Fit:</b> this piece runs ${p.fit} — we suggest one size ${p.fit === 'small' ? 'up' : 'down'}.`; }
+      try { const m = JSON.parse(localStorage.getItem('az_meas') || '{}'); for (const k in m) if (TOPS[k]) document.getElementById(k).value = m[k]; } catch {}
+      Object.keys(TOPS).forEach((k) => document.getElementById(k).addEventListener('input', findSize));
+      findSize();
+      document.getElementById('sgWa').innerHTML = icons.wa + ' Ask us about the fit';
+      document.getElementById('sgWa').href = waLink(`Hello AZ Fashion! Can you send me the measurements of "${p.name}"?`);
+
+      function updateWa() {
+        const wa = document.getElementById('waBtn'); if (!wa) return;
+        const opts = [size && 'size ' + size, color].filter(Boolean).join(', ');
+        wa.href = waLink(`Hello AZ Fashion! I'd like to order:\n• ${p.name}${opts ? ` (${opts})` : ''} × ${qty} — ${money(p.price * qty)}\n\n${location.href}`);
+      }
+      updateWa();
+
+      const add = () => {
+        if (p.colors.length && !color) { needs('colors'); return; }
+        if (p.sizes.length && !size) { needs('sizes'); return; }
+        AZ.addToBag(p, size, color, qty);
+      };
+      function needs(boxId) {
+        const el = document.getElementById(boxId);
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        AZ.toast(boxId === 'sizes' ? 'Please choose your size' : 'Please choose a colour');
+      }
+      document.getElementById('addBtn')?.addEventListener('click', add);
+      document.getElementById('stickyAdd')?.addEventListener('click', add);
+    });
+  }
+  </script>
+</body>
+</html>

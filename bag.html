@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>window.AZ_ROOT=(location.pathname+'/').indexOf('/AZ-fashion/')===0?'/AZ-fashion/':'/';document.write('<base href="'+window.AZ_ROOT+'">');</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — AZ Fashion</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap" id="content"></main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/supabase.js"></script><script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+  {
+    const { icons, money, esc, waLink, bag } = AZ;
+    const REGIONS = ['Beirut', 'Mount Lebanon', 'North Lebanon', 'Akkar', 'Bekaa', 'Baalbek-Hermel', 'South Lebanon', 'Nabatieh'];
+    const c = document.getElementById('content');
+    let s, byId = {}, sentCheckout = false;
+
+    const feeFor = (sub) => (s.freeDeliveryOver > 0 && sub >= s.freeDeliveryOver ? 0 : Number(s.deliveryFee) || 0);
+    const items = () => bag.get().filter((i) => byId[i.productId]).map((i) => ({ ...i, name: byId[i.productId].name, price: byId[i.productId].price, image: (byId[i.productId].colorImages || {})[i.color] || byId[i.productId].images[0] || i.image }));
+
+    function summary() {
+      const list = items(), sub = list.reduce((t, i) => t + i.price * i.qty, 0), fee = feeFor(sub);
+      return `
+        <h2>Order summary</h2>
+        ${list.map((i) => `<div class="s-line"><img src="${esc(i.image)}" alt=""><div>${esc(i.name)}<div class="meta">${[i.size && 'Size ' + i.size, i.color, 'Qty ' + i.qty].filter(Boolean).map(esc).join(' · ')}</div></div><div>${money(i.price * i.qty)}</div></div>`).join('')}
+        <div class="totals">
+          <div><span>Subtotal</span><span>${money(sub)}</span></div>
+          <div><span>Delivery</span><span>${fee ? money(fee) : 'Free'}</span></div>
+          <div class="grand"><span>Total</span><span>${money(sub + fee)}</span></div>
+        </div>
+        <button class="link muted" type="button" data-open="bag" style="font-size:13.5px">Edit bag</button>`;
+    }
+
+    function render() {
+      const list = items();
+      bag.set(list);
+      if (!list.length) {
+        c.innerHTML = `<div class="done"><h1 class="display">Your bag is empty</h1><p>Find something you love and come back here to check out.</p><div class="actions2"><a class="btn" href="./#shop">Shop now</a></div></div>`;
+        return;
+      }
+      if (!sentCheckout) { sentCheckout = true; AZ.adEvent('InitiateCheckout', { value: list.reduce((t, i) => t + i.price * i.qty, 0), ids: list.map((i) => i.productId), qty: list.reduce((t, i) => t + i.qty, 0) }); }
+      c.innerHTML = `
+        <div class="page-head"><h1 class="display">Checkout</h1></div>
+        <div class="checkout">
+          <form id="form" novalidate>
+            <div class="box-w">
+              <h2>Delivery details</h2>
+              <div class="error" id="err" role="alert"></div>
+              <div class="form-grid">
+                <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name"></div>
+                <div class="field"><label for="phone">Phone (WhatsApp)</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+961"></div>
+                <div class="field"><label for="region">Region</label><select id="region" name="region"><option value="">Choose your region</option>${REGIONS.map((r) => `<option>${r}</option>`).join('')}</select></div>
+                <div class="field"><label for="city">City / town</label><input id="city" name="city" autocomplete="address-level2"></div>
+                <div class="field full"><label for="address">Address</label><input id="address" name="address" autocomplete="street-address" placeholder="Street, building, floor, nearby landmark"></div>
+                <div class="field full"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" placeholder="Best time to deliver, a gift message…"></textarea></div>
+              </div>
+            </div>
+            <div class="box-w" style="margin-top:16px">
+              <h2>Payment</h2>
+              <div class="pay"><span class="dot"></span><div><b>Cash on delivery</b><span>Pay in ${esc(s.currency)} when your order arrives.</span></div></div>
+              <label class="check"><input type="checkbox" id="terms"> <span>I agree to the <a class="link" href="terms.html" target="_blank">Terms of Use</a> and <a class="link" href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>
+              <button class="btn block" id="placeBtn" type="submit" style="margin-top:20px">Place order</button>
+              <p class="muted" style="font-size:13px;text-align:center;margin:12px 0 0">We'll message you on WhatsApp to confirm before delivery.</p>
+            </div>
+          </form>
+          <aside class="box-w summary" id="summary">${summary()}</aside>
+        </div>`;
+      document.getElementById('form').onsubmit = submit;
+      // keep summary in sync when the bag drawer changes quantities
+      document.getElementById('bag').addEventListener('transitionend', () => { if (!items().length) render(); else document.getElementById('summary').innerHTML = summary(); });
+    }
+
+    async function submit(e) {
+      e.preventDefault();
+      const err = document.getElementById('err'), btn = document.getElementById('placeBtn');
+      const data = Object.fromEntries(new FormData(e.target));
+      document.querySelectorAll('.field .bad').forEach((x) => x.classList.remove('bad'));
+      const missing = ['name', 'phone', 'region', 'city', 'address'].filter((k) => !String(data[k] || '').trim());
+      if (missing.length) {
+        missing.forEach((k) => document.getElementById(k).classList.add('bad'));
+        err.textContent = 'Please fill in the highlighted fields.'; err.classList.add('show'); document.getElementById(missing[0]).focus(); return;
+      }
+      data.acceptTerms = document.getElementById('terms').checked;
+      if (!data.acceptTerms) { err.textContent = 'Please accept the Terms of Use and Privacy Policy.'; err.classList.add('show'); return; }
+      data.items = bag.get().map(({ productId, size, color, qty }) => ({ productId, size, color, qty }));
+      err.classList.remove('show'); btn.disabled = true; btn.textContent = 'Placing order…';
+      try {
+        const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Something went wrong. Please try again.');
+        bag.set([]);
+        AZ.adEvent('Purchase', { value: out.order.total, ids: out.order.items.map((i) => i.productId), qty: out.order.items.reduce((t, i) => t + i.qty, 0), orderId: out.order.number });
+        done(out.order);
+      } catch (x) {
+        err.textContent = x.message; err.classList.add('show'); btn.disabled = false; btn.textContent = 'Place order';
+      }
+    }
+
+    function done(o) {
+      const cu = o.customer;
+      const lines = o.items.map((i) => { const opt = [i.size && 'size ' + i.size, i.color].filter(Boolean).join(', '); return `• ${i.name}${opt ? ' (' + opt + ')' : ''} × ${i.qty} — ${money(i.price * i.qty)}`; }).join('\n');
+      const msg = `Hello AZ Fashion! I just placed order #${o.number}:\n${lines}\n\nSubtotal: ${money(o.subtotal)}\nDelivery: ${o.delivery ? money(o.delivery) : 'Free'}\nTotal: ${money(o.total)} (cash on delivery)\n\nName: ${cu.name}\nPhone: ${cu.phone}\nAddress: ${cu.address}, ${cu.city}, ${cu.region}${cu.notes ? '\nNotes: ' + cu.notes : ''}`;
+      c.innerHTML = `
+        <div class="done">
+          <div class="mark">${icons.check}</div>
+          <div class="label">Order #${o.number}</div>
+          <h1 class="display">Thank you, ${esc(cu.name.split(' ')[0])}</h1>
+          <p>We've received your order. Total <b>${money(o.total)}</b>, paid in cash on delivery. We'll message you on <b>${esc(cu.phone)}</b> to confirm.</p>
+          <div class="actions2">
+            <a class="btn" href="${waLink(msg)}" target="_blank" rel="noopener">${icons.wa} Send my order on WhatsApp</a>
+            <a class="btn line" href="./#shop">Continue shopping</a>
+          </div>
+          <p class="muted" style="font-size:13px;margin-top:18px">Sending it on WhatsApp is optional — it just gets your order confirmed faster.</p>
+        </div>`;
+      scrollTo(0, 0);
+    }
+
+    AZ.init().then(async (st) => {
+      s = st;
+      (await AZ.products()).forEach((p) => (byId[p.id] = p));
+      render();
+    });
+  }
+  </script>
+</body>
+</html>

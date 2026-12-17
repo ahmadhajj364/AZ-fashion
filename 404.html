@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>window.AZ_ROOT=(location.pathname+'/').indexOf('/AZ-fashion/')===0?'/AZ-fashion/':'/';document.write('<base href="'+window.AZ_ROOT+'">');</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found — AZ Fashion</title>
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap"><div class="done"><div class="label">404</div><h1 class="display">This page has wandered off</h1><p>The page you're looking for doesn't exist.</p><div class="actions2"><a class="btn" href="./">Back to the shop</a></div></div></main>
+  <div id="site-footer"></div>
+  <script src="assets/js/supabase.js"></script><script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    AZ.init().then((s) => {
+      const wa = "<a href=\"" + AZ.waLink("Hello AZ Fashion!") + "\" target=\"_blank\" rel=\"noopener\">WhatsApp " + AZ.esc(s.phoneDisplay) + "</a>";
+      document.querySelectorAll("[data-wa]").forEach((el) => (el.innerHTML = wa));
+      document.querySelectorAll("[data-email]").forEach((el) => (el.innerHTML = s.email ? " or by email at <a href=\"mailto:" + AZ.esc(s.email) + "\">" + AZ.esc(s.email) + "</a>" : ""));
+      document.querySelectorAll("[data-fee]").forEach((el) => (el.textContent = AZ.money(s.deliveryFee)));
+      document.querySelectorAll("[data-days]").forEach((el) => (el.textContent = s.deliveryDays));
+    });
+  </script>
+</body>
+</html>
