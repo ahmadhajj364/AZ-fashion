@@ -82,8 +82,12 @@
 
       <!-- PRODUCTS LIST -->
       <section data-view="products" hidden>
-        <div class="top"><div><h1>Products</h1><p id="pCount"></p></div><button class="btn" id="addProduct">Add product</button></div>
-        <div class="card flush">
+        <div class="top"><div><h1>Products</h1><p id="pCount"></p></div><div style="display:flex;gap:8px"><button class="btn ghost" id="reorderBtn" type="button">Change order</button><button class="btn" id="addProduct">Add product</button></div></div>
+        <div class="card reorder" id="reorder" hidden>
+          <div class="ro-head"><div><h2>Change the order</h2><p class="muted">Grab a product and drag it to where you want it. Number 1 shows first on the website.</p></div><div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="roCancel">Cancel</button><button class="btn" type="button" id="roSave">Save order</button></div></div>
+          <div class="ro-grid" id="roGrid"></div>
+        </div>
+        <div class="card flush" id="pListCard">
           <div class="toolbar">
             <div class="seg" id="pTabs"><button data-f="all" class="on">All</button><button data-f="active">Active</button><button data-f="draft">Draft</button><button data-f="out">Out of stock</button></div>
             <div class="tools">
@@ -92,10 +96,9 @@
             </div>
           </div>
           <table class="ptable">
-            <thead><tr><th class="h"></th><th>Product</th><th>Status</th><th>Inventory</th><th>Category</th><th class="num">Price</th><th></th></tr></thead>
+            <thead><tr><th>Product</th><th>Status</th><th>Inventory</th><th>Category</th><th class="num">Price</th><th></th></tr></thead>
             <tbody id="pRows"></tbody>
           </table>
-          <p class="hint pad" id="dragHint">Drag the <b>⋮⋮</b> handle to change the order products appear in the shop.</p>
         </div>
       </section>
 

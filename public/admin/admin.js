@@ -285,6 +285,7 @@ const cats = () => [...new Set(products.map((p) => p.category).filter(Boolean))]
 
 async function loadProducts() {
   products = await api('/api/admin/products');
+  $('#reorder').hidden = true; $('#pListCard').hidden = false; $('#addProduct').hidden = false;
   const c = cats();
   $('#pCat').innerHTML = '<option value="">All categories</option>' + c.map((x) => `<option ${x === pf.cat ? 'selected' : ''}>${esc(x)}</option>`).join('');
   if (!c.includes(pf.cat)) pf.cat = '';
@@ -299,14 +300,11 @@ function drawProducts() {
     (pf.tab === 'all' || (pf.tab === 'active' && p.status !== 'draft') || (pf.tab === 'draft' && p.status === 'draft') || (pf.tab === 'out' && isOut(p))) &&
     (!pf.cat || p.category === pf.cat) &&
     (!q || [p.name, p.category, p.sku, ...p.colors].join(' ').toLowerCase().includes(q)));
-  const canDrag = pf.tab === 'all' && !q && !pf.cat && products.length > 1;
-  $('#dragHint').hidden = !canDrag;
-  $('.ptable th.h').hidden = !canDrag;
+  $('#reorderBtn').hidden = products.length < 2;
   if (!products.length) { $('#pRows').innerHTML = '<tr><td colspan="7" class="empty">No products yet. Click <b>Add product</b> to create the first one.</td></tr>'; return; }
   if (!list.length) { $('#pRows').innerHTML = '<tr><td colspan="7" class="empty">No products match.</td></tr>'; return; }
   $('#pRows').innerHTML = list.map((p) => `<tr data-id="${p.id}">
-    ${canDrag ? '<td class="h"><span class="handle" draggable="true" title="Drag to reorder">⋮⋮</span></td>' : ''}
-    <td class="p" ${canDrag ? '' : 'colspan="2"'}><div class="prod">${p.images[0] ? `<img class="thumb" src="${esc(p.images[0])}" alt="" loading="lazy">` : `<span class="thumb">${IMG_ICON}</span>`}<div><b>${esc(p.name)}</b><small>${[p.sku, p.colors.join(', ')].filter(Boolean).map(esc).join(' · ')}</small></div></div></td>
+    <td class="p"><div class="prod">${p.images[0] ? `<img class="thumb" src="${esc(p.images[0])}" alt="" loading="lazy">` : `<span class="thumb">${IMG_ICON}</span>`}<div><b>${esc(p.name)}</b><small>${[p.sku, p.colors.join(', ')].filter(Boolean).map(esc).join(' · ')}</small></div></div></td>
     <td class="s">${statusBadge(p)}</td>
     <td class="i">${inventory(p)}</td>
     <td class="cat">${esc(p.category) || '<span class="muted">—</span>'}</td>
@@ -321,33 +319,67 @@ $('#addProduct').onclick = () => openEditor(null);
 $('#pRows').addEventListener('click', (e) => {
   const more = e.target.closest('[data-more]');
   if (more) { e.stopPropagation(); return openMenu(more, products.find((p) => p.id === more.dataset.more)); }
-  if (e.target.closest('.handle')) return;
   const tr = e.target.closest('tr[data-id]');
   if (tr) openEditor(products.find((p) => p.id === tr.dataset.id));
 });
 
-// drag rows to set the order in the shop
-let dragRow = null;
-$('#pRows').addEventListener('dragstart', (e) => { dragRow = e.target.closest('tr'); if (!dragRow) return; dragRow.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragRow.dataset.id); try { e.dataTransfer.setDragImage(dragRow, 20, 20); } catch {} });
-$('#pRows').addEventListener('dragover', (e) => {
-  if (!dragRow) return;
+// "Change order": grab any product and drag it (mouse or finger)
+function openReorder() {
+  $('#pListCard').hidden = true; $('#reorderBtn').hidden = true; $('#addProduct').hidden = true;
+  $('#reorder').hidden = false;
+  $('#roGrid').innerHTML = products.map((p) => `<div class="rcard" data-id="${p.id}">
+    ${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" draggable="false">` : '<div class="noimg"></div>'}
+    <span class="no"></span><div class="nm">${esc(p.name)}</div></div>`).join('');
+  renumber();
+}
+function closeReorder() {
+  $('#reorder').hidden = true; $('#pListCard').hidden = false; $('#addProduct').hidden = false;
+  drawProducts();
+}
+const renumber = () => $$('#roGrid .rcard').forEach((c, i) => { $('.no', c).textContent = i + 1; });
+$('#reorderBtn').onclick = openReorder;
+$('#roCancel').onclick = closeReorder;
+$('#roSave').onclick = async () => {
+  const ids = $$('#roGrid .rcard').map((c) => c.dataset.id);
+  try {
+    await api('/api/admin/products-order', { method: 'PUT', body: { ids } });
+    products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    closeReorder();
+    toast('Saved — the website now shows the products in this order');
+  } catch (x) { toast(esc(x.message)); }
+};
+let rd = null;
+$('#roGrid').addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.rcard'); if (!card || e.button > 0) return;
   e.preventDefault();
-  const tr = e.target.closest('tr[data-id]');
-  $$('#pRows .drop-above').forEach((x) => x.classList.remove('drop-above'));
-  if (tr && tr !== dragRow) tr.classList.add('drop-above');
+  const r = card.getBoundingClientRect();
+  const ghost = card.cloneNode(true);
+  ghost.classList.add('ghost');
+  Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
+  document.body.append(ghost);
+  card.classList.add('hole');
+  rd = { card, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top };
+  card.setPointerCapture?.(e.pointerId);
 });
-$('#pRows').addEventListener('drop', async (e) => {
-  if (!dragRow) return;
-  e.preventDefault();
-  const tr = e.target.closest('tr[data-id]');
-  if (tr && tr !== dragRow) tr.before(dragRow);
-  else if (!tr) $('#pRows').append(dragRow);
-  const ids = $$('#pRows tr[data-id]').map((r) => r.dataset.id);
-  products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-  await api('/api/admin/products-order', { method: 'PUT', body: { ids } });
-  toast('Order saved — the shop now shows products in this order');
+$('#roGrid').addEventListener('pointermove', (e) => {
+  if (!rd) return;
+  rd.ghost.style.left = e.clientX - rd.dx + 'px';
+  rd.ghost.style.top = e.clientY - rd.dy + 'px';
+  // scroll when dragging near the top or bottom of the screen
+  if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.rcard');
+  if (!over || over === rd.card || over.parentNode !== $('#roGrid')) return;
+  const b = over.getBoundingClientRect();
+  const cards = $$('#roGrid .rcard');
+  const after = cards.indexOf(over) > cards.indexOf(rd.card);
+  if (after ? e.clientX > b.left + b.width * 0.3 || e.clientY > b.bottom - 4 : e.clientX < b.right - b.width * 0.3 || e.clientY < b.top + 4) {
+    after ? over.after(rd.card) : over.before(rd.card);
+    renumber();
+  }
 });
-$('#pRows').addEventListener('dragend', () => { dragRow?.classList.remove('dragging'); dragRow = null; $$('#pRows .drop-above').forEach((x) => x.classList.remove('drop-above')); });
+const endDrag = () => { if (!rd) return; rd.ghost.remove(); rd.card.classList.remove('hole'); rd = null; };
+$('#roGrid').addEventListener('pointerup', endDrag);
+$('#roGrid').addEventListener('pointercancel', endDrag);
 
 // "⋯" menu
 function openMenu(btn, p) {
