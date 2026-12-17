@@ -14,11 +14,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body>
+<body class="xmas">
   <div id="site-header"></div>
 
   <main>
-    <section class="hero">
+    <section class="hero wait" id="hero">
       <div class="hero-img">
         <img id="heroImg" src="data/seed/check-jacket-cream.jpg" alt="">
         <div class="ribbon" aria-hidden="true">
@@ -137,6 +137,7 @@
       AZ.addToBag(p, b.dataset.size, p.colors.length === 1 ? p.colors[0] : '', 1);
     });
 
+    setTimeout(() => document.getElementById('hero').classList.remove('wait'), 5000);
     AZ.init().then(async (s) => {
       all = await AZ.products();
       if (s.christmasMode) {
@@ -171,6 +172,7 @@
       if (c.aboutImage) el('aboutImg').src = c.aboutImage;
       if (c.helpTitle) el('helpTitle').innerHTML = rich(c.helpTitle);
       if (c.helpText) el('helpText').textContent = c.helpText;
+      el('hero').classList.remove('wait');
       if (filter !== 'all' && !['holiday', 'new'].includes(filter) && !AZ.categories(all).includes(filter)) filter = 'all';
       render();
       if (location.hash === '#shop' || location.search) document.getElementById('shop').scrollIntoView();
