@@ -106,34 +106,55 @@ async function loadStats() {
 
 function drawCal() {
   const [y, m] = month.split('-').map(Number);
-  $('#calTitle').textContent = `${MONTHS[m - 1]} ${y}`;
+  $('#calTitle').textContent = `${MONTHS[m - 1].slice(0, 3)} ${y}`;
+  $('#mcTitle').textContent = `${MONTHS[m - 1]} ${y}`;
   const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const offset = (first + 6) % 7; // weeks start Monday
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const max = Math.max(1, ...Object.values(stats.days).map((d) => d.visitors));
-  let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="dow">${d}</div>`).join('');
-  html += '<div class="day blank"></div>'.repeat(offset);
+  // small pop-up calendar
+  let html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<div class="dow">${d}</div>`).join('');
+  html += '<span></span>'.repeat(offset);
   for (let d = 1; d <= days; d++) {
     const key = `${month}-${String(d).padStart(2, '0')}`;
-    const s = stats.days[key] || { visitors: 0, orders: 0, revenue: 0 };
-    const heat = s.visitors ? 0.15 + 0.6 * (s.visitors / max) : 0;
-    const cls = ['day', key === stats.today && 'today', key === selDay && 'sel', key > stats.today && 'future'].filter(Boolean).join(' ');
-    html += `<button class="${cls}" data-d="${key}" style="${heat ? `background:rgba(214,200,176,${heat.toFixed(2)})` : ''}">
-      <span class="n">${d}</span>
-      ${s.visitors ? `<span class="v">${s.visitors}<span> visitors</span></span>` : ''}
-      ${s.orders ? `<span class="o">${s.orders}<span> order${s.orders > 1 ? 's' : ''}</span></span>` : ''}
-    </button>`;
+    const s = stats.days[key] || {};
+    const cls = ['day', key === stats.today && 'today', key === selDay && 'sel', key > stats.today && 'future', s.orders && 'has'].filter(Boolean).join(' ');
+    html += `<button type="button" class="${cls}" data-d="${key}" ${key > stats.today ? 'disabled' : ''}>${d}</button>`;
   }
   $('#cal').innerHTML = html;
+  // bar chart of visitors per day
+  const max = Math.max(5, ...Object.values(stats.days).map((d) => d.visitors || 0));
+  let bars = '';
+  for (let d = 1; d <= days; d++) {
+    const key = `${month}-${String(d).padStart(2, '0')}`;
+    const s = stats.days[key] || { visitors: 0, orders: 0 };
+    const h = s.visitors ? Math.max(3, Math.round((s.visitors / max) * 100)) : 0;
+    const cls = ['bar', key === selDay && 'sel', key === stats.today && 'today', key > stats.today && 'future', s.orders && 'has'].filter(Boolean).join(' ');
+    const lbl = d === 1 || d % 5 === 0 || key === stats.today ? d : '';
+    bars += `<button type="button" class="${cls}" data-d="${key}" title="${d} ${MONTHS[m - 1]}: ${s.visitors || 0} visitors${s.orders ? ', ' + s.orders + ' order' + (s.orders > 1 ? 's' : '') : ''}" ${key > stats.today ? 'disabled' : ''}>
+      <span class="col"><span class="num">${s.visitors || ''}</span><span class="fill" style="height:${h}%"></span></span><span class="x">${lbl}</span></button>`;
+  }
+  $('#chart').innerHTML = bars;
+  const tot = stats.totals.visitors || 0;
+  $('#chartSub').textContent = `${tot} visitors in ${MONTHS[m - 1]} · tap a day to see it`;
 }
-$('#cal').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; selDay = b.dataset.d; drawCal(); drawDay(); };
+const pickDay = (e) => { const b = e.target.closest('[data-d]'); if (!b || b.disabled) return; selDay = b.dataset.d; $('#minical').hidden = true; drawCal(); drawDay(); };
+$('#cal').onclick = pickDay;
+$('#chart').onclick = pickDay;
+$('#calBtn').onclick = (e) => { e.stopPropagation(); $('#minical').hidden = !$('#minical').hidden; };
+$('#minical').onclick = (e) => e.stopPropagation();
+document.addEventListener('click', () => { $('#minical').hidden = true; });
 function shiftMonth(n) {
   const [y, m] = month.split('-').map(Number);
-  month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  const next = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  if (next > todayKey().slice(0, 7)) return;
+  month = next;
+  selDay = month === todayKey().slice(0, 7) ? todayKey() : month + '-01';
   loadStats();
 }
 $('#prev').onclick = () => shiftMonth(-1);
 $('#next').onclick = () => shiftMonth(1);
+$('#mcPrev').onclick = () => shiftMonth(-1);
+$('#mcNext').onclick = () => shiftMonth(1);
 
 async function drawDay() {
   const s = stats.days[selDay] || { visitors: 0, views: 0, orders: 0, revenue: 0 };
@@ -159,8 +180,8 @@ async function loadOrders() {
     const msg = `Hello ${c.name.split(' ')[0]}! This is AZ Fashion. Thank you for your order #${o.number} (${money(o.total)}, cash on delivery). We're confirming it now and will deliver to ${c.city} soon.`;
     return `<div class="order ${o.status === 'new' ? 'new' : ''}">
       <div>
-        <h4>#${o.number} · ${esc(c.name)}</h4>
-        <div class="meta">${when}<br><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br>${esc(c.address)}, ${esc(c.city)}, ${esc(c.region)}${c.notes ? `<br><i>“${esc(c.notes)}”</i>` : ''}</div>
+        <h4>#${o.number} · ${esc(c.name)}${o.source ? ` <span class="badge">${SOURCES[o.source] || ''}</span>` : ''}</h4>
+        <div class="meta">${when}${c.phone ? `<br><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ''}${[c.address, c.city, c.region].filter(Boolean).length ? '<br>' + [c.address, c.city, c.region].filter(Boolean).map(esc).join(', ') : ''}${c.notes ? `<br><i>“${esc(c.notes)}”</i>` : ''}</div>
       </div>
       <div>
         <ul>${o.items.map((i) => `<li>${esc(i.name)}${[i.size, i.color].filter(Boolean).length ? ` <span class="muted">(${[i.size, i.color].filter(Boolean).map(esc).join(', ')})</span>` : ''} × ${i.qty} — ${money(i.price * i.qty)}</li>`).join('')}</ul>
@@ -168,7 +189,7 @@ async function loadOrders() {
       </div>
       <div class="acts">
         <select class="in status st-${o.status}" data-id="${o.id}" aria-label="Order status">${['new', 'confirmed', 'delivered', 'cancelled'].map((s) => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select>
-        <a class="btn wa sm" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${WA_ICON} WhatsApp customer</a>
+        ${c.phone ? `<a class="btn wa sm" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${WA_ICON} WhatsApp customer</a>` : ''}
         <button class="btn danger sm" data-del="${o.id}">Delete</button>
       </div>
     </div>`;
@@ -179,6 +200,70 @@ async function loadOrders() {
   }));
   $$('[data-del]', box).forEach((b) => (b.onclick = async () => { if (!confirm('Delete this order permanently?')) return; await api('/api/admin/orders/' + b.dataset.del, { method: 'DELETE' }); loadOrders(); refreshPill(); }));
 }
+// ---------- add order by hand ----------
+let oProducts = [], oLines = [];
+const SOURCES = { whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', shop: 'In the shop' };
+async function openAddOrder() {
+  const [list, st] = await Promise.all([api('/api/admin/products'), api('/api/admin/settings')]);
+  oProducts = list;
+  if (!oProducts.length) { toast('Add a product first, then you can add orders.'); return; }
+  $('#oForm').reset();
+  $('#oDay').value = todayKey(); $('#oDay').max = todayKey();
+  $('#oDelivery').value = st.deliveryFee || 0;
+  oLines = [{ productId: '', size: '', color: '', qty: 1 }];
+  drawLines();
+  $('#oModal').hidden = false;
+}
+function drawLines() {
+  $('#oItems').innerHTML = oLines.map((l, i) => {
+    const p = oProducts.find((x) => x.id === l.productId);
+    const left = (k) => (p && p.trackStock ? parseInt(p.stock?.[k], 10) || 0 : null);
+    return `<div class="oline" data-i="${i}">
+      <select class="in" data-k="productId"><option value="">Choose a product…</option>${oProducts.map((x) => `<option value="${x.id}" ${x.id === l.productId ? 'selected' : ''}>${esc(x.name)} — ${money(x.price)}</option>`).join('')}</select>
+      ${p && p.sizes.length ? `<div class="pills" data-k="size"><span>Size</span>${p.sizes.map((s) => { const n = left(s); return `<button type="button" class="${s === l.size ? 'on' : ''}" data-v="${esc(s)}" ${n === 0 ? 'disabled title="Out of stock"' : ''}>${esc(s)}${n !== null ? `<small>${n} left</small>` : ''}</button>`; }).join('')}</div>` : ''}
+      ${p && p.colors.length ? `<div class="pills" data-k="color"><span>Colour</span>${p.colors.map((c) => `<button type="button" class="${c === l.color ? 'on' : ''}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+      ${p ? `<div class="qrow"><span>Quantity</span><div class="qty"><button type="button" data-q="-1" aria-label="Less">−</button><b>${l.qty}</b><button type="button" data-q="1" aria-label="More">+</button></div><span class="lt">${money(p.price * l.qty)}</span>${oLines.length > 1 ? `<button type="button" class="rm" data-rm>Remove</button>` : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+  const sub = oLines.reduce((t, l) => { const p = oProducts.find((x) => x.id === l.productId); return t + (p ? p.price * l.qty : 0); }, 0);
+  $('#oTotal').textContent = money(sub + (Number($('#oDelivery').value) || 0));
+}
+$('#oItems').onchange = (e) => {
+  const row = e.target.closest('.oline'); if (!row || e.target.dataset.k !== 'productId') return;
+  const l = oLines[row.dataset.i]; l.productId = e.target.value; l.size = ''; l.color = '';
+  const p = oProducts.find((x) => x.id === l.productId);
+  if (p) { if (p.sizes.length === 1) l.size = p.sizes[0]; if (p.colors.length === 1) l.color = p.colors[0]; }
+  drawLines();
+};
+$('#oItems').onclick = (e) => {
+  const row = e.target.closest('.oline'); if (!row) return; const l = oLines[row.dataset.i];
+  const pill = e.target.closest('.pills button'); if (pill && !pill.disabled) { l[pill.parentNode.dataset.k] = pill.dataset.v; drawLines(); }
+  const q = e.target.closest('[data-q]'); if (q) { l.qty = Math.min(99, Math.max(1, l.qty + +q.dataset.q)); drawLines(); }
+  if (e.target.closest('[data-rm]')) { oLines.splice(row.dataset.i, 1); drawLines(); }
+};
+$('#oAddItem').onclick = () => { oLines.push({ productId: '', size: '', color: '', qty: 1 }); drawLines(); };
+$('#oDelivery').oninput = drawLines;
+$('#addOrder').onclick = openAddOrder;
+$('#oModal').onclick = (e) => { if (e.target.id === 'oModal' || e.target.closest('[data-oclose]')) $('#oModal').hidden = true; };
+$('#oForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const lines = oLines.filter((l) => l.productId);
+  if (!lines.length) return toast('Choose at least one product.');
+  for (const l of lines) {
+    const p = oProducts.find((x) => x.id === l.productId);
+    if (p.sizes.length && !l.size) return toast(`Choose the size for ${esc(p.name)}.`);
+    if (p.colors.length > 1 && !l.color) return toast(`Choose the colour for ${esc(p.name)}.`);
+  }
+  const btn = $('#oForm button[type=submit]'); btn.disabled = true;
+  try {
+    const o = await api('/api/admin/orders', { method: 'POST', body: { name: $('#oName').value, phone: $('#oPhone').value, region: $('#oRegion').value, city: $('#oCity').value, address: $('#oAddress').value, notes: $('#oNotes').value, source: $('#oSource').value, day: $('#oDay').value, delivery: $('#oDelivery').value, status: $('#oStatus').value, items: lines } });
+    $('#oModal').hidden = true;
+    toast(`Order #${o.number} saved`);
+    oFilter = ''; $$('#oTabs button').forEach((x) => x.classList.toggle('on', !x.dataset.s));
+    loadOrders(); refreshPill();
+  } catch (err) { toast(esc(err.message || 'Could not save')); }
+  btn.disabled = false;
+};
 async function refreshPill() { const s = await api('/api/admin/stats?month=' + todayKey().slice(0, 7)); $('#newPill').textContent = s.newOrders || ''; }
 
 // ---------- products: list ----------

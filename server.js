@@ -332,6 +332,46 @@ app.get('/api/admin/orders', (req, res) => {
   if (req.query.status) list = list.filter((o) => o.status === req.query.status);
   res.json(list.slice(0, 500));
 });
+// manual order (phone, WhatsApp, Instagram or in the shop)
+app.post('/api/admin/orders', (req, res) => {
+  const b = req.body || {};
+  const customer = { name: clean(b.name, 80), phone: clean(b.phone, 30), region: clean(b.region, 40), city: clean(b.city, 80), address: clean(b.address, 300), notes: clean(b.notes, 500) };
+  if (!customer.name) return res.status(400).json({ error: 'Please write the customer name.' });
+  const items = [];
+  for (const it of Array.isArray(b.items) ? b.items.slice(0, 50) : []) {
+    const p = db.products.find((x) => x.id === it.productId);
+    if (!p) continue;
+    const size = clean(it.size, 20), color = clean(it.color, 40);
+    const price = it.price === '' || it.price == null ? p.price : Math.max(0, Number(it.price) || 0);
+    items.push({ productId: p.id, name: p.name, price, qty: Math.min(99, Math.max(1, parseInt(it.qty, 10) || 1)), size, color, image: (p.colorImages || {})[color] || p.images[0] || '' });
+  }
+  if (!items.length) return res.status(400).json({ error: 'Please add at least one product.' });
+  const want = {};
+  for (const i of items) want[i.productId + '|' + i.size] = (want[i.productId + '|' + i.size] || 0) + i.qty;
+  for (const [k, n] of Object.entries(want)) {
+    const [pid, size] = k.split('|');
+    const p = db.products.find((x) => x.id === pid);
+    if (p.trackStock && n > stockLeft(p, size)) { const left = stockLeft(p, size); return res.status(400).json({ error: left ? `Only ${left} left of "${p.name}"${size ? ' in size ' + size : ''}.` : `"${p.name}"${size ? ' size ' + size : ''} is out of stock. Add stock in Products first.` }); }
+  }
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') && b.day <= dayKey() ? b.day : dayKey();
+  const subtotal = items.reduce((t, i) => t + i.price * i.qty, 0);
+  const delivery = Math.max(0, Number(b.delivery) || 0);
+  const order = {
+    id: 'o_' + crypto.randomBytes(5).toString('hex'),
+    number: ++db.orderSeq,
+    createdAt: day === dayKey() ? new Date().toISOString() : new Date(day + 'T12:00:00+02:00').toISOString(),
+    day, customer, items, subtotal, delivery, total: subtotal + delivery,
+    payment: 'Cash on delivery',
+    source: ['whatsapp', 'instagram', 'phone', 'shop'].includes(b.source) ? b.source : 'whatsapp',
+    status: ['new', 'confirmed', 'delivered'].includes(b.status) ? b.status : 'confirmed',
+    stockTaken: true,
+  };
+  moveStock(order, -1);
+  db.orders.unshift(order);
+  db.orders.sort((a, c) => c.createdAt.localeCompare(a.createdAt));
+  save();
+  res.json(order);
+});
 app.patch('/api/admin/orders/:id', (req, res) => {
   const o = db.orders.find((x) => x.id === req.params.id);
   if (!o) return res.status(404).json({ error: 'Not found' });
