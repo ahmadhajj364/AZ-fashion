@@ -287,7 +287,7 @@ function requireAdmin(req, res, next) {
 }
 app.post('/api/admin/login', (req, res) => {
   if (limit('login:' + req.ip, 10, 15 * 60_000)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
-  if (!checkPassword(String(req.body.password || ''), db.adminHash)) return res.status(401).json({ error: 'Wrong password.' });
+  if (!checkPassword(String(req.body.password || ''), db.adminHash)) return res.status(401).json({ error: 'Wrong PIN.' });
   const token = crypto.randomBytes(32).toString('hex');
   sessions.set(token, Date.now() + SESSION_MS);
   const secure = req.secure ? '; Secure' : '';
@@ -478,7 +478,7 @@ app.put('/api/admin/settings', (req, res) => {
   if ('tiktokPixelId' in b) { const v = String(b.tiktokPixelId).trim().toUpperCase(); if (v && !/^[A-Z0-9]{10,30}$/.test(v)) return res.status(400).json({ error: 'The TikTok Pixel ID should be letters and numbers only.' }); s.tiktokPixelId = v; }
   if ('googleTagId' in b) { const v = String(b.googleTagId).trim().toUpperCase(); if (v && !/^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(v)) return res.status(400).json({ error: 'The Google tag ID should look like G-XXXXXXX or AW-XXXXXXX.' }); s.googleTagId = v; }
   if (b.newPassword) {
-    if (String(b.newPassword).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    if (!/^\d{6,}$/.test(String(b.newPassword))) return res.status(400).json({ error: 'The PIN must be 6 numbers or more.' });
     db.adminHash = hashPassword(String(b.newPassword));
   }
   save();

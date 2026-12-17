@@ -340,3 +340,4 @@ tr.drop-above td { box-shadow: inset 0 2px 0 var(--ink); }
 .rcard.hole { opacity: .25; border-style: dashed; }
 .rcard.ghost { position: fixed; z-index: 100; pointer-events: none; cursor: grabbing; box-shadow: 0 18px 40px rgba(0,0,0,.25); transform: rotate(2deg) scale(1.04); border-color: var(--ink); }
 @media (max-width: 760px) { .ro-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } .rcard { padding: 5px; } .rcard .nm { font-size: 11.5px; } .rcard .no { top: 9px; left: 9px; min-width: 22px; height: 22px; font-size: 12px; } }
+.in.pin { margin-bottom: 8px; height: 46px; font-size: 22px; letter-spacing: 8px; text-align: center; }

@@ -111,7 +111,7 @@
     if ('tiktokPixelId' in b) { const v = String(b.tiktokPixelId).trim().toUpperCase(); if (v && !/^[A-Z0-9]{10,30}$/.test(v)) throw new Error('The TikTok Pixel ID should be letters and numbers only.'); s.tiktokPixelId = v; }
     if ('googleTagId' in b) { const v = String(b.googleTagId).trim().toUpperCase(); if (v && !/^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(v)) throw new Error('The Google tag ID should look like G-XXXXXXX or AW-XXXXXXX.'); s.googleTagId = v; }
     if (b.newPassword) {
-      if (String(b.newPassword).length < 8) throw new Error('Password must be at least 8 characters.');
+      if (!/^\d{6,}$/.test(String(b.newPassword))) throw new Error('The PIN must be 6 numbers or more.');
       const { error } = await sb.auth.updateUser({ password: String(b.newPassword) });
       if (error) throw error;
     }
@@ -144,8 +144,8 @@
 
     // dashboard
     if (p === '/api/admin/login') {
-      const { error } = await sb.auth.signInWithPassword({ email: clean(b.email, 200), password: String(b.password || '') });
-      if (error) return json({ error: /invalid/i.test(error.message) ? 'Wrong email or password.' : error.message }, 401);
+      const { error } = await sb.auth.signInWithPassword({ email: clean((window.AZ_SUPABASE || {}).adminEmail || b.email, 200), password: String(b.password || '') });
+      if (error) return json({ error: /invalid/i.test(error.message) ? 'Wrong PIN.' : error.message }, 401);
       if (!(await rpc('az_is_admin'))) { await sb.auth.signOut(); return json({ error: 'This account is not allowed to open the AZ dashboard.' }, 401); }
       return json({ ok: true });
     }

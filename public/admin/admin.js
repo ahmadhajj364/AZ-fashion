@@ -38,7 +38,7 @@ function waNumber(phone) {
 }
 
 // ---------- auth ----------
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; ($('#em').value ? $('#pw') : $('#em')).focus(); }
+function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#pw').focus(); }
 $('#loginForm').onsubmit = async (e) => {
   e.preventDefault();
   try { await api('/api/admin/login', { method: 'POST', body: { email: $('#em').value, password: $('#pw').value } }); $('#pw').value = ''; start(); }
@@ -664,10 +664,10 @@ $('#setForm').onsubmit = async (e) => {
 $('#pwSave').onclick = async () => {
   const a = $('#pw1').value, b = $('#pw2').value, err = $('#pwErr');
   err.textContent = '';
-  if (a.length < 8) { err.textContent = 'The password must be at least 8 characters.'; return $('#pw1').focus(); }
-  if (a !== b) { err.textContent = "The two passwords don't match."; return $('#pw2').focus(); }
+  if (!/^\d{6,}$/.test(a)) { err.textContent = 'The PIN must be 6 numbers or more.'; return $('#pw1').focus(); }
+  if (a !== b) { err.textContent = "The two PINs don't match."; return $('#pw2').focus(); }
   $('#pwSave').disabled = true;
-  try { await api('/api/admin/settings', { method: 'PUT', body: { newPassword: a } }); $('#pw1').value = ''; $('#pw2').value = ''; toast('Password changed. Use the new one next time you log in.', 5000); }
+  try { await api('/api/admin/settings', { method: 'PUT', body: { newPassword: a } }); $('#pw1').value = ''; $('#pw2').value = ''; toast('PIN changed. Use the new one next time you log in.', 5000); }
   catch (x) { err.textContent = x.message; }
   $('#pwSave').disabled = false;
 };

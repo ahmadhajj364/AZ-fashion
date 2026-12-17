@@ -15,10 +15,9 @@
     <form id="loginForm">
       <img src="/img/logo-mark-dark.png" alt="AZ Fashion">
       <h1>Log in to your dashboard</h1>
-      <label class="f" for="em">Email</label>
-      <input class="in" type="email" id="em" autocomplete="username" autofocus>
-      <label class="f" for="pw" style="margin-top:12px">Password</label>
-      <input class="in" type="password" id="pw" autocomplete="current-password">
+      <input type="hidden" id="em" autocomplete="username">
+      <label class="f" for="pw">PIN</label>
+      <input class="in pin" type="password" id="pw" inputmode="numeric" autocomplete="current-password" placeholder="••••••" autofocus>
       <div class="err" id="loginErr"></div>
       <button class="btn block">Log in</button>
     </form>
@@ -237,15 +236,15 @@
       <!-- SETTINGS -->
       <section data-view="settings" hidden>
         <form id="setForm">
-          <div class="top"><div><h1>Settings</h1><p>Contact details, delivery, ads and password.</p></div><button class="btn">Save</button></div>
+          <div class="top"><div><h1>Settings</h1><p>Contact details, delivery, ads and PIN.</p></div><button class="btn">Save</button></div>
           <div class="stack">
             <div class="card" id="pwCard">
-              <div class="card-h"><h2>Change my password</h2><span class="muted">The password you use to log in here</span></div>
+              <div class="card-h"><h2>Change my PIN</h2><span class="muted">The PIN you use to log in here</span></div>
               <div class="row">
-                <div><label class="f" for="pw1">New password</label><input class="in" id="pw1" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
-                <div><label class="f" for="pw2">Type it again</label><input class="in" id="pw2" type="password" autocomplete="new-password"></div>
+                <div><label class="f" for="pw1">New PIN</label><input class="in" id="pw1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="6 numbers or more"></div>
+                <div><label class="f" for="pw2">Type it again</label><input class="in" id="pw2" type="password" inputmode="numeric" autocomplete="new-password"></div>
               </div>
-              <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="pwSave">Change password</button><span class="err" id="pwErr" style="margin:0"></span></div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="pwSave">Change PIN</button><span class="err" id="pwErr" style="margin:0"></span></div>
             </div>
             <div class="card">
               <div class="card-h"><h2>Store details</h2></div>
