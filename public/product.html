@@ -30,6 +30,7 @@
         </div>
         <div class="result" id="mResult" hidden></div>
       </div>
+      <p class="muted" id="fitLine" style="margin:0 0 6px;font-size:13px" hidden></p>
       <p class="muted" style="margin:0;font-size:13px">Body measurements in centimetres. Fits can vary by piece — message us and we'll tell you the exact measurements.</p>
       <table class="sizes">
         <thead><tr><th>Size</th><th>Bust</th><th>Waist</th><th>Hips</th></tr></thead>
@@ -149,16 +150,21 @@
           if (i < 0) { i = SIZES.length - 1; over = true; }
           idx = Math.max(idx, i);
         }
-        sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.toggle('match', idx >= 0 && r.dataset.s === SIZES[idx]));
-        if (idx < 0) { res.hidden = true; return; }
+        if (idx < 0) { sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.remove('match')); res.hidden = true; return; }
+        const body = SIZES[idx], shift = p.fit === 'small' ? 1 : p.fit === 'large' ? -1 : 0;
+        if (shift === 1 && idx === SIZES.length - 1) over = true;
+        idx = Math.max(0, Math.min(SIZES.length - 1, idx + shift));
+        sg.querySelectorAll('tr[data-s]').forEach((r) => r.classList.toggle('match', r.dataset.s === SIZES[idx]));
+        const fitNote = shift && SIZES[idx] !== body ? `<small class="muted" style="display:block;font-size:12.5px">This piece runs ${p.fit} — normally you're ${body}</small>` : '';
         const s = SIZES[idx], has = p.sizes.includes(s) && !soldOut.includes(s);
         res.hidden = false;
         res.innerHTML = over
           ? `<span>You're above our XL chart — message us and we'll check this piece for you.</span>`
-          : `<span>Your size:<b class="sz">${s}</b></span>` + (has ? `<button class="btn" type="button" id="mPick">Select ${s}</button>` : p.sizes.length ? `<span class="muted" style="font-size:13px">${soldOut.includes(s) ? 'Sold out in ' + s : 'Not available in ' + s} for this piece</span>` : '');
+          : `<span>Your size:<b class="sz">${s}</b>${fitNote}</span>` + (has ? `<button class="btn" type="button" id="mPick">Select ${s}</button>` : p.sizes.length ? `<span class="muted" style="font-size:13px">${soldOut.includes(s) ? 'Sold out in ' + s : 'Not available in ' + s} for this piece</span>` : '');
         document.getElementById('mPick')?.addEventListener('click', () => { document.querySelector(`#sizes button[data-v="${s}"]`)?.click(); sg.hidden = true; });
         try { localStorage.setItem('az_meas', JSON.stringify(Object.fromEntries(Object.keys(TOPS).map((k) => [k, document.getElementById(k).value])))); } catch {}
       };
+      if (p.fit === 'small' || p.fit === 'large') { const fl = document.getElementById('fitLine'); fl.hidden = false; fl.innerHTML = `<b>Fit:</b> this piece runs ${p.fit} — we suggest one size ${p.fit === 'small' ? 'up' : 'down'}.`; }
       try { const m = JSON.parse(localStorage.getItem('az_meas') || '{}'); for (const k in m) if (TOPS[k]) document.getElementById(k).value = m[k]; } catch {}
       Object.keys(TOPS).forEach((k) => document.getElementById(k).addEventListener('input', findSize));
       findSize();

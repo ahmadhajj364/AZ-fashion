@@ -174,9 +174,9 @@ const sortProducts = (list) => list.slice().sort((a, b) => (a.order ?? 1e9) - (b
 function publicProduct(p) {
   const soldOut = p.trackStock ? p.sizes.filter((s) => stockLeft(p, s) <= 0) : [];
   const anyLeft = !p.trackStock || (p.sizes.length ? soldOut.length < p.sizes.length : stockLeft(p, '') > 0);
-  const { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt } = p;
+  const { id, name, description, price, comparePrice, category, sizes, colors, images, featured, createdAt, fit = 'true' } = p;
   const colorImages = Object.fromEntries(Object.entries(p.colorImages || {}).filter(([c]) => colors.includes(c)));
-  return { id, name, description, price, comparePrice, category, sizes, colors, images, colorImages, featured, createdAt, inStock: p.inStock && anyLeft, soldOut };
+  return { id, name, description, price, comparePrice, category, sizes, colors, images, colorImages, featured, fit, createdAt, inStock: p.inStock && anyLeft, soldOut };
 }
 const isLive = (p) => p.status !== 'draft';
 
@@ -368,6 +368,7 @@ function productFromBody(b, base = {}) {
     inStock: !!b.inStock,
     featured: !!b.featured,
     status: b.status === 'draft' ? 'draft' : 'active',
+    fit: ['small', 'large'].includes(b.fit) ? b.fit : 'true',
     sku: clean(b.sku, 40),
     trackStock: !!b.trackStock,
     colorImages: Object.fromEntries(Object.entries(b.colorImages && typeof b.colorImages === 'object' ? b.colorImages : {}).filter(([c, u]) => typeof u === 'string' && u.startsWith('/uploads/')).slice(0, 30).map(([c, u]) => [clean(c, 40), u])),

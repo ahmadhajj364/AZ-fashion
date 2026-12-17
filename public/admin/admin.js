@@ -290,7 +290,7 @@ addEventListener('scroll', () => ($('#menu').hidden = true), { passive: true });
 
 // ---------- products: editor ----------
 let editing = null, d = null, dirty = false;
-const blank = () => ({ name: '', description: '', price: '', comparePrice: '', category: '', sizes: [], colors: [], images: [], inStock: true, featured: false, status: 'active', sku: '', trackStock: false, stock: {}, colorImages: {} });
+const blank = () => ({ name: '', description: '', price: '', comparePrice: '', category: '', sizes: [], colors: [], images: [], inStock: true, featured: false, status: 'active', fit: 'true', sku: '', trackStock: false, stock: {}, colorImages: {} });
 
 function openEditor(p) {
   if (view === 'product' && !leaveEditor()) return;
@@ -299,7 +299,7 @@ function openEditor(p) {
   if (!d.comparePrice) d.comparePrice = '';
   const f = $('#pForm');
   $('#fName').value = d.name; $('#fDesc').value = d.description; $('#fPrice').value = d.price; $('#fCompare').value = d.comparePrice;
-  $('#fCat').value = d.category; $('#fSku').value = d.sku; $('#fStatus').value = d.status;
+  $('#fCat').value = d.category; $('#fSku').value = d.sku; $('#fStatus').value = d.status; $('#fFit').value = d.fit || 'true';
   $('#fFeatured').checked = d.featured; $('#fInStock').checked = d.inStock; $('#fTrack').checked = d.trackStock;
   $('#pTitle').textContent = p ? p.name : 'Add product';
   $('#pDelete').hidden = !p;
@@ -329,6 +329,7 @@ for (const [id, key] of [['fName', 'name'], ['fDesc', 'description'], ['fPrice',
 }
 $('#fCat').addEventListener('input', (e) => { d.category = e.target.value; drawCatPick(); touch(); });
 $('#fStatus').onchange = (e) => { d.status = e.target.value; drawBadge(); touch(); };
+$('#fFit').onchange = (e) => { d.fit = e.target.value; touch(); };
 $('#fFeatured').onchange = (e) => { d.featured = e.target.checked; touch(); };
 $('#fInStock').onchange = (e) => { d.inStock = e.target.checked; drawBadge(); touch(); };
 $('#fTrack').onchange = (e) => { d.trackStock = e.target.checked; drawStock(); drawBadge(); touch(); };
