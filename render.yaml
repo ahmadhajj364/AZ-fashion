@@ -1,17 +1,23 @@
-# Render.com blueprint: free preview of the AZ Fashion site.
-# Note: the free plan has no persistent disk, so orders, uploaded photos and
-# settings reset whenever the service restarts. Use a paid plan with a disk
-# (and DATA_DIR pointing at it) for the real launch.
+# Render.com blueprint: the real AZ Fashion website (shop + dashboard).
+# Orders, products, uploaded photos and settings are saved on the disk below,
+# so nothing is lost when the site restarts or updates.
 services:
   - type: web
     name: az-fashion
     runtime: node
-    plan: free
+    plan: starter
+    region: frankfurt
     branch: claude/peaceful-mccarthy-nt7ogs
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/settings
+    disk:
+      name: az-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
+      - key: DATA_DIR
+        value: /var/data
       - key: ADMIN_PASSWORD
         sync: false
       - key: NODE_VERSION
