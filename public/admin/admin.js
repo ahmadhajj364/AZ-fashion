@@ -579,18 +579,19 @@ async function loadContent() {
   const s = await api('/api/admin/settings');
   content = { ...(s.content || {}) };
   const f = $('#cForm');
-  $$('[data-def]', f).forEach((i) => { i.placeholder = i.dataset.def; i.value = content[i.name] || ''; });
+  $$('[data-def]', f).forEach((i) => { i.placeholder = ''; i.value = content[i.name] || i.dataset.def; });
   f.announcement.value = s.announcement || '';
   f.christmasMode.checked = !!s.christmasMode;
   $('#cErr').textContent = '';
   drawPicks();
 }
+const DEF_IMG = { heroImage: '/uploads/check-jacket-cream.jpg', aboutImage: '/uploads/dot-set-beige.jpg' };
 function drawPicks() {
   $$('#cForm [data-img]').forEach((box) => {
-    const k = box.dataset.img, u = content[k];
-    box.innerHTML = `<div class="ph">${u ? `<img src="${esc(u)}" alt="">` : ''}</div><div class="acts">
-      <button type="button" class="btn ghost sm" data-up="${k}">${u ? 'Change photo' : 'Upload photo'}</button>
-      ${u ? `<button type="button" class="btn ghost sm" data-auto="${k}">Use automatic photo</button>` : '<small>Automatic: uses a photo from your products.</small>'}
+    const k = box.dataset.img, own = content[k] && content[k] !== DEF_IMG[k], u = content[k] || DEF_IMG[k];
+    box.innerHTML = `<div class="ph"><img src="${esc(u)}" alt=""></div><div class="acts">
+      <button type="button" class="btn ghost sm" data-up="${k}">Change photo</button>
+      ${own ? `<button type="button" class="btn ghost sm" data-auto="${k}">Back to the original photo</button>` : ''}
       <input type="file" accept="image/*" hidden data-file="${k}"></div>`;
   });
 }
@@ -606,7 +607,7 @@ $('#cForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   const c = {};
-  $$('[data-def]', f).forEach((i) => { if (i.value.trim()) c[i.name] = i.value.trim(); });
+  $$('[data-def]', f).forEach((i) => { const v = i.value.trim(); if (v && v !== i.dataset.def.trim()) c[i.name] = v; });
   for (const k of ['heroImage', 'aboutImage']) if (content[k]) c[k] = content[k];
   try { await api('/api/admin/settings', { method: 'PUT', body: { content: c, announcement: f.announcement.value, christmasMode: f.christmasMode.checked } }); toast('Homepage saved — <a href="/" target="_blank" style="color:#fff">view it</a>', 5000); loadContent(); }
   catch (x) { $('#cErr').textContent = x.message; }
