@@ -3,8 +3,9 @@
 // those calls with Supabase instead, so the site runs as plain files (GitHub Pages).
 (() => {
   const cfg = window.AZ_SUPABASE || {};
-  if (!cfg.url || !cfg.key || !window.supabase) { console.error('AZ: Supabase is not configured'); return; }
-  const sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'az-dashboard-auth' } });
+  if (!cfg.url || !cfg.key) { console.error('AZ: Supabase is not configured'); return; }
+  // the dashboard loads the Supabase library (logins, uploads); the shop does not need it
+  const sb = window.supabase ? window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'az-dashboard-auth' } }) : null;
   window.AZ_SB = sb;
 
   const BUCKET = 'az-photos';
@@ -32,6 +33,17 @@
     return data;
   }
   const rpc = (fn, args) => call(sb.rpc(fn, args));
+
+  // shop requests: small and direct, no library needed
+  const H = { apikey: cfg.key, 'Content-Type': 'application/json' };
+  async function rest(pathq, body, keepalive) {
+    const r = await realFetch(cfg.url + '/rest/v1/' + pathq, body === undefined ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify(body), keepalive: !!keepalive });
+    const t = await r.text(); let d = null;
+    try { d = t ? JSON.parse(t) : null; } catch {}
+    if (!r.ok) throw d || { message: 'Something went wrong. Please try again.' };
+    return d;
+  }
+  const pub = (fn, args, keepalive) => rest('rpc/' + fn, args || {}, keepalive);
 
   // ---------- shapes ----------
   const num = (v) => Number(v) || 0;
@@ -63,10 +75,10 @@
   });
 
   // ---------- photos: shrink before upload (saves space and makes the site faster) ----------
-  async function shrink(file) {
+  async function shrink(file, max = 1600) {
     try {
       const bmp = await createImageBitmap(file);
-      const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
       const c = document.createElement('canvas');
       c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
@@ -80,6 +92,8 @@
       const blob = await shrink(f);
       const name = `products/${new Date().toISOString().slice(0, 10)}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
       await call(sb.storage.from(BUCKET).upload(name, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }));
+      // a small copy for the product grid, so the shop loads fast on phones
+      try { await call(sb.storage.from(BUCKET).upload('small/' + name, await shrink(f, 600), { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })); } catch {}
       urls.push(sb.storage.from(BUCKET).getPublicUrl(name).data.publicUrl);
     }
     return urls;
@@ -89,7 +103,7 @@
   const DEFAULTS = { storeName: 'AZ Fashion', whatsapp: '96181785025', phoneDisplay: '+961 81 785 025', currency: 'USD', deliveryFee: 4, freeDeliveryOver: 0, deliveryDays: '2–4 working days', christmasMode: true, content: {} };
   const CONTENT_KEYS = ['heroLabel', 'heroTitle', 'heroText', 'heroButton', 'heroImage', 'aboutLabel', 'aboutTitle', 'aboutText', 'aboutImage', 'helpTitle', 'helpText'];
   async function getSettings() {
-    const rows = await call(sb.from('az_settings').select('data').eq('id', 1));
+    const rows = await rest('az_settings?select=data&id=eq.1');
     return { ...DEFAULTS, ...((rows[0] || {}).data || {}) };
   }
   async function putSettings(b) {
@@ -128,19 +142,19 @@
     if (typeof o.body === 'string') { try { b = JSON.parse(o.body); } catch {} }
 
     // shop
-    if (p === '/api/settings') return json(await getSettings());
-    if (p === '/api/products') return json(await rpc('az_public_products'));
+    if (p === '/api/settings') return json(await once('s', getSettings));
+    if (p === '/api/products') return json(await once('p', () => pub('az_public_products')));
     if (p.startsWith('/api/products/')) {
       const id = decodeURIComponent(p.slice(14));
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Not found' }, 404);
-      const x = await rpc('az_public_product', { p_id: id });
+      const x = await pub('az_public_product', { p_id: id });
       return x ? json(x) : json({ error: 'Not found' }, 404);
     }
     if (p === '/api/track' || p === '/api/ping') {
-      if (!isBot) await rpc('az_track', { p_vid: clean(b.vid, 40), p_path: pagePath(), p_view: p === '/api/track' });
+      if (!isBot) await pub('az_track', { p_vid: clean(b.vid, 40), p_path: pagePath(), p_view: p === '/api/track' });
       return json({ ok: true });
     }
-    if (p === '/api/orders' && m === 'POST') return json({ ok: true, order: await rpc('az_place_order', { p: b }) });
+    if (p === '/api/orders' && m === 'POST') return json({ ok: true, order: await pub('az_place_order', { p: b }) });
 
     // dashboard
     if (p === '/api/admin/login') {
@@ -188,6 +202,11 @@
     return json({ error: 'Not found' }, 404);
   }
 
+  // the shop starts loading its settings and products straight away, both at once
+  const early = {};
+  const once = (k, f) => { const x = early[k] || f(); delete early[k]; return x; };
+  if (!sb) { early.s = getSettings(); early.p = pub('az_public_products'); Object.values(early).forEach((x) => x.catch(() => {})); }
+
   window.fetch = async (input, o = {}) => {
     const href = typeof input === 'string' ? input : input.url;
     const u = new URL(href, location.href);
@@ -198,7 +217,7 @@
   // visitor leaving: best effort
   const realBeacon = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
   navigator.sendBeacon = (url, data) => {
-    if (String(url).includes('/api/leave')) { try { sb.rpc('az_leave', { p_vid: JSON.parse(data).vid }).then(() => {}, () => {}); } catch {} return true; }
+    if (String(url).includes('/api/leave')) { try { pub('az_leave', { p_vid: JSON.parse(data).vid }, true).then(() => {}, () => {}); } catch {} return true; }
     return realBeacon ? realBeacon(url, data) : false;
   };
 

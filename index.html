@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script>window.AZ_ROOT=(location.pathname+'/').indexOf('/AZ-fashion/')===0?'/AZ-fashion/':'/';document.write('<base href="'+window.AZ_ROOT+'">');</script>
+  <link rel="preconnect" href="https://ujhxnoamophssjykbcbi.supabase.co" crossorigin>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AZ Fashion — Women's Clothing, Lebanon</title>
@@ -80,7 +81,7 @@
 
   <div id="site-footer"></div>
 
-  <script src="assets/js/supabase.js"></script><script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>
+  <script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>
   <script src="assets/js/common.js"></script>
   <script>
   {
@@ -98,8 +99,8 @@
       return `<div class="card reveal">
         <div class="media">
           <a href="product.html?id=${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}">
-            <img src="${esc(p.images[0] || '')}" alt="${esc(p.name)}" loading="lazy">
-            ${p.images[1] ? `<img class="alt" src="${esc(p.images[1])}" alt="" loading="lazy">` : ''}
+            ${AZ.smallImg(p.images[0], `alt="${esc(p.name)}" loading="lazy"`)}
+            ${p.images[1] && HOVER ? AZ.smallImg(p.images[1], 'class="alt" alt="" loading="lazy"') : ''}
           </a>
           ${tag}${quick}
         </div>
@@ -138,6 +139,7 @@
     });
 
     setTimeout(() => document.getElementById('hero').classList.remove('wait'), 5000);
+    const HOVER = matchMedia('(hover: hover)').matches; // second photo on hover only where there is a mouse
     AZ.init().then(async (s) => {
       all = await AZ.products();
       if (s.christmasMode) {

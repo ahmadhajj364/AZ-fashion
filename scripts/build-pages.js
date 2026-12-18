@@ -21,14 +21,17 @@ function rewrite(s) {
 }
 
 const HEAD = `<script>window.AZ_ROOT=(location.pathname+'/').indexOf('${REPO_PATH}')===0?'${REPO_PATH}':'/';document.write('<base href="'+window.AZ_ROOT+'">');</script>`;
-const DATA = '<script src="assets/js/supabase.js"></script><script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>';
+// the shop talks to Supabase with plain requests; only the dashboard needs the full Supabase library
+const DATA = '<script src="assets/js/az-config.js"></script><script src="assets/js/az-supabase.js"></script>';
+const ADMIN_DATA = '<script src="assets/js/supabase.js"></script>' + DATA;
+const SB_HOST = (fs.readFileSync(path.join(PUB, 'js/az-config.js'), 'utf8').match(/https:\/\/[\w.-]+\.supabase\.co/) || [''])[0];
 
 function page(src, dest) {
   let h = rewrite(fs.readFileSync(src, 'utf8'));
-  h = h.replace(/<head>/i, (m) => m + '\n  ' + HEAD);
+  h = h.replace(/<head>/i, (m) => m + '\n  ' + HEAD + (SB_HOST ? `\n  <link rel="preconnect" href="${SB_HOST}" crossorigin>` : ''));
   const hook = /<script src="assets\/(js\/common|admin\/admin)\.js"><\/script>/;
   if (!hook.test(h)) throw new Error('no page script in ' + src);
-  h = h.replace(hook, (m) => DATA + '\n  ' + m);
+  h = h.replace(hook, (m) => (/admin\.js/.test(m) ? ADMIN_DATA : DATA) + '\n  ' + m);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, h);
 }

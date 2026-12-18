@@ -147,7 +147,7 @@ const AZ = (() => {
     const sub = items.reduce((t, i) => t + i.price * i.qty, 0);
     body.innerHTML = items.map((i, n) => `
       <div class="bag-line">
-        <a href="product.html?id=${encodeURIComponent(i.productId)}"><img src="${esc(i.image)}" alt=""></a>
+        <a href="product.html?id=${encodeURIComponent(i.productId)}">${smallImg(i.image, 'alt=""')}</a>
         <div>
           <div class="top"><a href="product.html?id=${encodeURIComponent(i.productId)}">${esc(i.name)}</a><span>${money(i.price * i.qty)}</span></div>
           <div class="meta">${[i.size && 'Size ' + i.size, i.color].filter(Boolean).map(esc).join(' · ')}</div>
@@ -169,7 +169,7 @@ const AZ = (() => {
     const list = await products();
     const hits = q ? list.filter((p) => [p.name, p.category, p.description, ...p.colors].join(' ').toLowerCase().includes(q)) : list.slice(0, 6);
     $('#qres').innerHTML = hits.length
-      ? hits.map((p) => `<a href="product.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.images[0] || '')}" alt="">${esc(p.name)}<br><span class="muted">${money(p.price)}</span></a>`).join('')
+      ? hits.map((p) => `<a href="product.html?id=${encodeURIComponent(p.id)}">${smallImg(p.images[0], 'alt=""')}${esc(p.name)}<br><span class="muted">${money(p.price)}</span></a>`).join('')
       : `<p class="muted">Nothing found for “${esc(q)}”. <a class="link" href="${waLink('Hello AZ Fashion! Do you have ' + q + '?')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></p>`;
   }
 
@@ -257,5 +257,13 @@ const AZ = (() => {
     return settings;
   }
 
-  return { init, icons, money, esc, waLink, bag, addToBag, openBag, products, categories, toast, reveal, snow, igHandle, adEvent, get settings() { return settings; } };
+  // small copy of a product photo for grids and lists (falls back to the full photo if there is none)
+  function small(u) {
+    u = String(u || '');
+    if (/^(\/uploads|data\/seed)\/[\w.-]+$/.test(u)) return u.replace(/\/([\w.-]+)$/, '/s/$1');
+    return u.replace('/az-photos/products/', '/az-photos/small/products/');
+  }
+  function smallImg(u, attrs = "") { return `<img src="${esc(small(u))}" data-full="${esc(u)}" onerror="if(this.src!==this.dataset.full)this.src=this.dataset.full" ${attrs}>`; }
+
+  return { init, small, smallImg, icons, money, esc, waLink, bag, addToBag, openBag, products, categories, toast, reveal, snow, igHandle, adEvent, get settings() { return settings; } };
 })();

@@ -30,7 +30,7 @@
       const list = items(), sub = list.reduce((t, i) => t + i.price * i.qty, 0), fee = feeFor(sub);
       return `
         <h2>Order summary</h2>
-        ${list.map((i) => `<div class="s-line"><img src="${esc(i.image)}" alt=""><div>${esc(i.name)}<div class="meta">${[i.size && 'Size ' + i.size, i.color, 'Qty ' + i.qty].filter(Boolean).map(esc).join(' · ')}</div></div><div>${money(i.price * i.qty)}</div></div>`).join('')}
+        ${list.map((i) => `<div class="s-line">${AZ.smallImg(i.image, 'alt=""')}<div>${esc(i.name)}<div class="meta">${[i.size && 'Size ' + i.size, i.color, 'Qty ' + i.qty].filter(Boolean).map(esc).join(' · ')}</div></div><div>${money(i.price * i.qty)}</div></div>`).join('')}
         <div class="totals">
           <div><span>Subtotal</span><span>${money(sub)}</span></div>
           <div><span>Delivery</span><span>${fee ? money(fee) : 'Free'}</span></div>
