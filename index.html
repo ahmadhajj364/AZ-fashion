@@ -127,7 +127,7 @@
       const chips = [['all', 'All'], ...(s.christmasMode ? [['holiday', 'Christmas Collection']] : [['new', 'New in']]), ...AZ.categories(all).map((c) => [c, c])];
       document.getElementById('filters').innerHTML = chips.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" role="tab" aria-selected="${k === filter}" data-f="${esc(k)}">${esc(l)}</button>`).join('');
       wrapN = 0;
-      document.getElementById('grid').innerHTML = (list.length ? list.map(card).join('') : '<p class="empty">Nothing here yet.</p>')
+      document.getElementById('grid').innerHTML = (list.length ? list.map(card).join('') : AZ.loadError ? '<p class="empty">The shop is very busy right now. <a class="link" href="javascript:location.reload()">Try again</a></p>' : '<p class="empty">Nothing here yet.</p>')
         + (all.length && all.length < 4 && filter === 'all' ? `<div class="soon">Looking for something specific? <a class="link" href="${waLink('Hello AZ Fashion! I am looking for…')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>` : '');
       AZ.reveal();
     }

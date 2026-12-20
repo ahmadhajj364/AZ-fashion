@@ -36,14 +36,34 @@
 
   // shop requests: small and direct, no library needed
   const H = { apikey: cfg.key, 'Content-Type': 'application/json' };
-  async function rest(pathq, body, keepalive) {
-    const r = await realFetch(cfg.url + '/rest/v1/' + pathq, body === undefined ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify(body), keepalive: !!keepalive });
-    const t = await r.text(); let d = null;
-    try { d = t ? JSON.parse(t) : null; } catch {}
-    if (!r.ok) throw d || { message: 'Something went wrong. Please try again.' };
-    return d;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // retry: when the database is busy, safe requests are tried again (orders are never sent twice)
+  async function rest(pathq, body, keepalive, retry = true) {
+    for (let n = 0; ; n++) {
+      let r;
+      try { r = await realFetch(cfg.url + '/rest/v1/' + pathq, body === undefined ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify(body), keepalive: !!keepalive }); }
+      catch (e) { if (retry && n < 2) { await wait(500 * 3 ** n); continue; } throw { message: 'No connection. Please check your internet and try again.' }; }
+      if (retry && n < 2 && (r.status === 429 || r.status >= 500)) { await wait(500 * 3 ** n + Math.random() * 400); continue; }
+      const t = await r.text(); let d = null;
+      try { d = t ? JSON.parse(t) : null; } catch {}
+      if (!r.ok) throw d || { message: 'Something went wrong. Please try again.' };
+      return d;
+    }
   }
-  const pub = (fn, args, keepalive) => rest('rpc/' + fn, args || {}, keepalive);
+  const pub = (fn, args, keepalive, retry = true) => rest('rpc/' + fn, args || {}, keepalive, retry);
+
+  // shop data is kept for a couple of minutes while a visitor moves between pages, and the last good copy
+  // is used if the database can't be reached. Any change in the dashboard makes the shop load fresh data.
+  const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const SS = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const ver = () => String(LS.get('az-ver') || 0);
+  const changed = () => LS.set('az-ver', Date.now());
+  async function cached(k, f) {
+    const c = SS.get('az-c-' + k);
+    if (c && c.v === ver() && Date.now() - c.t < 120000) return c.d;
+    try { const d = await f(); SS.set('az-c-' + k, { t: Date.now(), v: ver(), d }); LS.set('az-last-' + k, d); return d; }
+    catch (e) { const last = LS.get('az-last-' + k); if (last) return last; throw e; }
+  }
 
   // ---------- shapes ----------
   const num = (v) => Number(v) || 0;
@@ -142,19 +162,21 @@
     if (typeof o.body === 'string') { try { b = JSON.parse(o.body); } catch {} }
 
     // shop
-    if (p === '/api/settings') return json(await once('s', getSettings));
-    if (p === '/api/products') return json(await once('p', () => pub('az_public_products')));
+    if (p === '/api/settings') return json(await once('s', () => cached('s', getSettings)));
+    if (p === '/api/products') return json(await once('p', () => cached('p', () => pub('az_public_products'))));
     if (p.startsWith('/api/products/')) {
       const id = decodeURIComponent(p.slice(14));
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Not found' }, 404);
-      const x = await pub('az_public_product', { p_id: id });
+      const list = SS.get('az-c-p');
+      const hit = list && list.v === ver() && Date.now() - list.t < 120000 && list.d.find((q) => q.id === id);
+      const x = hit || await pub('az_public_product', { p_id: id });
       return x ? json(x) : json({ error: 'Not found' }, 404);
     }
     if (p === '/api/track' || p === '/api/ping') {
       if (!isBot) await pub('az_track', { p_vid: clean(b.vid, 40), p_path: pagePath(), p_view: p === '/api/track' });
       return json({ ok: true });
     }
-    if (p === '/api/orders' && m === 'POST') return json({ ok: true, order: await pub('az_place_order', { p: b }) });
+    if (p === '/api/orders' && m === 'POST') return json({ ok: true, order: await pub('az_place_order', { p: b }, false, false) });
 
     // dashboard
     if (p === '/api/admin/login') {
@@ -205,13 +227,19 @@
   // the shop starts loading its settings and products straight away, both at once
   const early = {};
   const once = (k, f) => { const x = early[k] || f(); delete early[k]; return x; };
-  if (!sb) { early.s = getSettings(); early.p = pub('az_public_products'); Object.values(early).forEach((x) => x.catch(() => {})); }
+  if (!sb) { early.s = cached('s', getSettings); early.p = cached('p', () => pub('az_public_products')); Object.values(early).forEach((x) => x.catch(() => {})); }
 
   window.fetch = async (input, o = {}) => {
     const href = typeof input === 'string' ? input : input.url;
     const u = new URL(href, location.href);
     if (u.origin !== location.origin || !u.pathname.includes('/api/')) return realFetch(input, o);
-    try { return await handle(u, o); } catch (e) { console.warn('AZ', e); return fail(e); }
+    try {
+      const res = await handle(u, o);
+      // the dashboard changed products, prices, stock or settings: the shop loads fresh data next time
+      if (res.ok && /\/api\/admin\/(products|settings|orders)/.test(u.pathname) && (o.method || 'GET').toUpperCase() !== 'GET') changed();
+      if (res.ok && u.pathname.endsWith('/api/orders')) changed(); // stock moved
+      return res;
+    } catch (e) { console.warn('AZ', e); return fail(e); }
   };
 
   // visitor leaving: best effort

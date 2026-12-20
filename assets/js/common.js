@@ -25,8 +25,12 @@ const AZ = (() => {
   const igHandle = () => settings.instagram.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
   const $ = (s) => document.querySelector(s);
 
+  let loadError = false;
   async function products() {
-    if (!catalog) { try { catalog = await (await fetch('/api/products')).json(); } catch { catalog = []; } }
+    if (!catalog) {
+      try { const r = await fetch('/api/products'); const d = await r.json(); if (!r.ok || !Array.isArray(d)) throw 0; catalog = d; loadError = false; }
+      catch { catalog = []; loadError = true; }
+    }
     return catalog;
   }
   const categories = (list) => [...new Set(list.map((p) => p.category).filter(Boolean))];
@@ -239,7 +243,7 @@ const AZ = (() => {
   }
 
   async function init() {
-    try { settings = { ...settings, ...(await (await fetch('/api/settings')).json()) }; } catch {}
+    try { const r = await fetch('/api/settings'); if (r.ok) settings = { ...settings, ...(await r.json()) }; } catch {}
     const cats = categories(await products());
     $('#site-header')?.insertAdjacentHTML('afterbegin', header(cats));
     $('#site-footer')?.insertAdjacentHTML('afterbegin', footer(cats));
@@ -265,5 +269,5 @@ const AZ = (() => {
   }
   function smallImg(u, attrs = "") { return `<img src="${esc(small(u))}" data-full="${esc(u)}" onerror="if(this.src!==this.dataset.full)this.src=this.dataset.full" ${attrs}>`; }
 
-  return { init, small, smallImg, icons, money, esc, waLink, bag, addToBag, openBag, products, categories, toast, reveal, snow, igHandle, adEvent, get settings() { return settings; } };
+  return { init, small, smallImg, icons, money, esc, waLink, bag, addToBag, openBag, products, categories, toast, reveal, snow, igHandle, adEvent, get settings() { return settings; }, get loadError() { return loadError; } };
 })();

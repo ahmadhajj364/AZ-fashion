@@ -48,6 +48,7 @@ create table if not exists public.az_orders (
 );
 create index if not exists az_orders_day_idx on public.az_orders (day);
 create index if not exists az_orders_created_idx on public.az_orders (created_at desc);
+create index if not exists az_orders_phone_idx on public.az_orders ((customer ->> 'phone'), created_at desc);
 
 create table if not exists public.az_settings (
   id int primary key default 1 check (id = 1),
@@ -69,6 +70,7 @@ create table if not exists public.az_live (
   path text not null default '/',
   seen timestamptz not null default now()
 );
+create index if not exists az_live_seen_idx on public.az_live (seen);
 -- who may use the dashboard (emails of Supabase Auth users)
 create table if not exists public.az_admins (
   email text primary key
@@ -227,7 +229,7 @@ begin
   end if;
   -- flood protection
   if (select count(*) from public.az_orders where customer ->> 'phone' = c ->> 'phone' and created_at > now() - interval '10 minutes') >= 4
-     or (select count(*) from public.az_orders where created_at > now() - interval '1 minute') >= 20 then
+     or (select count(*) from public.az_orders where created_at > now() - interval '1 minute') >= 150 then
     raise exception 'Too many orders, please try again in a few minutes.';
   end if;
 
