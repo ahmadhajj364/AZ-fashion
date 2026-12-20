@@ -55,7 +55,7 @@ const AZ = (() => {
   // ---------- layout ----------
   function header(cats) {
     const catLinks = cats.slice(0, 3).map((c) => `<a href="./?c=${encodeURIComponent(c)}#shop">${esc(c)}</a>`).join('');
-    const hol = settings.christmasMode ? '<a class="hol" href="./?c=holiday#shop">Holiday Edit</a>' : '<a href="./?c=new#shop">New In</a>';
+    const hol = settings.christmasMode ? '<a class="hol" href="./?c=holiday#shop">Christmas Collection</a>' : '<a href="./?c=new#shop">New In</a>';
     return `
       <div class="announce" id="announce"></div>
       <header class="site-header">

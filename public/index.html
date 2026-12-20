@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AZ Fashion — Women's Clothing, Lebanon</title>
-  <meta name="description" content="AZ Fashion: women's clothing delivered all over Lebanon. Cash on delivery. Shop the Holiday Edit online or order on WhatsApp.">
+  <meta name="description" content="AZ Fashion: women's clothing delivered all over Lebanon. Cash on delivery. Shop the Christmas Collection online or order on WhatsApp.">
   <meta property="og:title" content="AZ Fashion">
   <meta property="og:description" content="Women's clothing delivered all over Lebanon. Cash on delivery.">
   <meta property="og:image" content="/img/og-image.jpg">
@@ -40,8 +40,13 @@
 
     <section class="sec" id="shop">
       <div class="wrap">
+        <div class="xmas-band" id="xmasBand" hidden>
+          <canvas aria-hidden="true"></canvas>
+          <svg class="bow" viewBox="0 0 120 90" aria-hidden="true"><path d="M60 45C44 20 14 8 8 22s22 26 52 23Z" fill="#b8955e"/><path d="M60 45c16-25 46-37 52-23S82 48 60 45Z" fill="#b8955e"/><path d="M60 45C48 58 40 78 30 86l10 2c8-12 16-28 20-43Z" fill="#9c7c4a"/><path d="M60 45c12 13 20 33 30 41l-10 2C72 76 64 60 60 45Z" fill="#9c7c4a"/><ellipse cx="60" cy="45" rx="9" ry="8" fill="#a8874f"/></svg>
+          <div class="txt"><span class="label">Christmas 2026</span><h2 class="display">The Christmas <i>Collection</i></h2><p>Pieces we love for the season — wrapped and delivered anywhere in Lebanon.</p></div>
+        </div>
         <div class="sec-head">
-          <div><h2 class="display" id="shopTitle">Shop all</h2><p id="shopSub"></p></div>
+          <div id="shopHead"><h2 class="display" id="shopTitle">Shop all</h2><p id="shopSub"></p></div>
           <div class="filters" id="filters" role="tablist" aria-label="Categories"></div>
         </div>
         <div class="grid" id="grid"></div>
@@ -87,7 +92,7 @@
 
     function card(p) {
       const sale = p.comparePrice > p.price;
-      const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Holiday Edit</span>' : '';
+      const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Christmas</span>' : '';
       const quick = p.inStock && p.colors.length > 1
         ? `<div class="quick"><a class="btn block" style="height:40px" href="/product?id=${encodeURIComponent(p.id)}">Choose colour &amp; size</a></div>`
         : p.inStock && p.sizes.length
@@ -111,12 +116,16 @@
     function render() {
       const s = AZ.settings;
       let list = all, title = 'Shop all', sub = `${all.length} piece${all.length === 1 ? '' : 's'}`;
-      if (filter === 'holiday') { list = all.filter((p) => p.featured); title = 'The Holiday Edit'; sub = 'Pieces we love for the season.'; }
+      if (filter === 'holiday') { list = all.filter((p) => p.featured); title = 'The Christmas Collection'; sub = 'Pieces we love for the season.'; }
       else if (filter === 'new') { list = all.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12); title = 'New in'; sub = 'The latest arrivals.'; }
       else if (filter !== 'all') { list = all.filter((p) => p.category === filter); title = filter; sub = `${list.length} piece${list.length === 1 ? '' : 's'}`; }
+      // Christmas Collection: a festive band with falling snow instead of the plain title
+      const band = document.getElementById('xmasBand'), xm = filter === 'holiday';
+      if (band.hidden === xm) { band.hidden = !xm; if (xm) { band.classList.remove('show'); void band.offsetWidth; band.classList.add('show'); if (!band.dataset.snow) { band.dataset.snow = 1; AZ.snow(band.querySelector('canvas')); } } }
+      document.getElementById('shopHead').hidden = xm;
       document.getElementById('shopTitle').textContent = title;
       document.getElementById('shopSub').textContent = sub;
-      const chips = [['all', 'All'], ...(s.christmasMode ? [['holiday', 'Holiday Edit']] : [['new', 'New in']]), ...AZ.categories(all).map((c) => [c, c])];
+      const chips = [['all', 'All'], ...(s.christmasMode ? [['holiday', 'Christmas Collection']] : [['new', 'New in']]), ...AZ.categories(all).map((c) => [c, c])];
       document.getElementById('filters').innerHTML = chips.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" role="tab" aria-selected="${k === filter}" data-f="${esc(k)}">${esc(l)}</button>`).join('');
       document.getElementById('grid').innerHTML = (list.length ? list.map(card).join('') : '<p class="empty">Nothing here yet.</p>')
         + (all.length && all.length < 4 && filter === 'all' ? `<div class="soon">Looking for something specific? <a class="link" href="${waLink('Hello AZ Fashion! I am looking for…')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>` : '');
@@ -140,10 +149,10 @@
     AZ.init().then(async (s) => {
       all = await AZ.products();
       if (s.christmasMode) {
-        document.getElementById('heroLabel').textContent = 'Holiday 2026';
+        document.getElementById('heroLabel').textContent = 'Christmas 2026';
         document.getElementById('heroTitle').innerHTML = 'Dressed for<br><i>the season</i>';
         document.getElementById('heroText').textContent = 'Soft knits and easy sets for every gathering this Christmas — delivered anywhere in Lebanon.';
-        document.getElementById('heroShop').textContent = 'Shop the Holiday Edit';
+        document.getElementById('heroShop').textContent = 'Shop the Christmas Collection';
         document.getElementById('heroShop').href = '/?c=holiday#shop';
         AZ.snow(document.getElementById('snow'));
       }
