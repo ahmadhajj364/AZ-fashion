@@ -144,25 +144,6 @@ body.xmas .ribbon { display: block; }
 
 /* ---------- section heads ---------- */
 .sec { padding: clamp(56px, 8vw, 96px) 0; }
-/* Christmas Collection band */
-.xmas-band { position: relative; overflow: hidden; background: var(--wine); color: #fff; padding: clamp(30px, 5vw, 54px) clamp(22px, 5vw, 56px); margin-bottom: 26px; }
-.xmas-band canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.xmas-band .txt { position: relative; max-width: 560px; }
-.xmas-band .label { color: rgba(255,255,255,.7); }
-.xmas-band h2 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.04; margin: 12px 0 12px; }
-.xmas-band h2 i { font-style: italic; }
-.xmas-band p { margin: 0; color: rgba(255,255,255,.78); max-width: 420px; }
-.xmas-band .bow { position: absolute; right: clamp(16px, 6vw, 80px); top: 50%; width: clamp(70px, 9vw, 120px); transform: translateY(-50%) rotate(-6deg); opacity: .9; }
-.xmas-band.show { animation: bandIn .7s cubic-bezier(.2,.7,.2,1) both; }
-.xmas-band.show .txt > * { animation: bandTxt .7s cubic-bezier(.2,.7,.2,1) both; }
-.xmas-band.show .txt > :nth-child(2) { animation-delay: .08s; }
-.xmas-band.show .txt > :nth-child(3) { animation-delay: .16s; }
-.xmas-band.show .bow { animation: bowIn .9s .15s cubic-bezier(.2,.8,.2,1.15) both; }
-@keyframes bandIn { from { opacity: 0; transform: translateY(10px); } }
-@keyframes bandTxt { from { opacity: 0; transform: translateY(12px); } }
-@keyframes bowIn { from { opacity: 0; transform: translateY(-50%) rotate(-24deg) scale(.6); } }
-@media (max-width: 700px) { .xmas-band .bow { top: 22px; transform: rotate(-6deg); } .xmas-band .txt { padding-right: 70px; } @keyframes bowIn { from { opacity: 0; transform: rotate(-24deg) scale(.6); } } }
-@media (prefers-reduced-motion: reduce) { .xmas-band.show, .xmas-band.show * { animation: none !important; } }
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
 .sec-head h2 { font-size: clamp(30px, 3.6vw, 44px); }
 .sec-head p { margin: 8px 0 0; color: var(--muted); }
@@ -192,6 +173,20 @@ body.xmas .ribbon { display: block; }
 .quick .sizes button { min-width: 36px; height: 32px; padding: 0 8px; border: 1px solid var(--line); background: #fff; font-size: 13px; }
 .quick .sizes button:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
 @media (hover: none) { .quick { display: none; } }
+/* Christmas Collection: gift wrap that opens */
+.gift { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.gift .pl, .gift .pr { position: absolute; top: 0; bottom: 0; width: 50.5%; background: #6a1c25 repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0 10px, transparent 10px 20px); animation: giftOpen .8s calc(var(--d) + .55s) cubic-bezier(.7,0,.3,1) forwards; }
+.gift .pl { left: 0; --x: -101%; box-shadow: inset -6px 0 10px -6px rgba(0,0,0,.35); }
+.gift .pr { right: 0; --x: 101%; box-shadow: inset 6px 0 10px -6px rgba(0,0,0,.35); }
+.gift .rv, .gift .rh { position: absolute; background: linear-gradient(90deg, #a8874f, #d9bc84 50%, #a8874f); }
+.gift .rv { top: 0; bottom: 0; left: calc(50% - 7px); width: 14px; animation: giftRv .5s var(--d) cubic-bezier(.6,0,.4,1) forwards; }
+.gift .rh { left: 0; right: 0; top: calc(42% - 7px); height: 14px; background: linear-gradient(180deg, #a8874f, #d9bc84 50%, #a8874f); animation: giftRh .5s var(--d) cubic-bezier(.6,0,.4,1) forwards; }
+.gift .bow { position: absolute; left: 50%; top: 42%; width: 34%; max-width: 110px; transform: translate(-50%, -55%); filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); animation: giftBow .55s var(--d) cubic-bezier(.5,-.3,.6,1) forwards; }
+.gift .bow svg { display: block; width: 100%; }
+@keyframes giftBow { 40% { transform: translate(-50%, -62%) scale(1.08) rotate(-6deg); } to { transform: translate(-50%, -160%) scale(.4) rotate(-30deg); opacity: 0; } }
+@keyframes giftRv { to { transform: translateY(-105%); } }
+@keyframes giftRh { to { transform: translateX(105%); } }
+@keyframes giftOpen { to { transform: translateX(var(--x)); } }
 .card .info { padding-top: 12px; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .card .info .name { color: var(--ink); }
 .card .info .cat { color: var(--muted); font-size: 13px; }
@@ -367,3 +362,4 @@ table.sizes th { font-weight: 500; }
 table.sizes tr.match td { background: #f4e9e3; font-weight: 600; }
 .link.find { margin-right: 14px; }
 @media (max-width: 480px) { .finder .fields { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .finder input { padding: 0 8px; } }
+.card.reveal:not(.in) .gift * { animation-play-state: paused; } /* unwrap when the card comes into view */

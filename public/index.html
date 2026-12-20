@@ -40,13 +40,8 @@
 
     <section class="sec" id="shop">
       <div class="wrap">
-        <div class="xmas-band" id="xmasBand" hidden>
-          <canvas aria-hidden="true"></canvas>
-          <svg class="bow" viewBox="0 0 120 90" aria-hidden="true"><path d="M60 45C44 20 14 8 8 22s22 26 52 23Z" fill="#b8955e"/><path d="M60 45c16-25 46-37 52-23S82 48 60 45Z" fill="#b8955e"/><path d="M60 45C48 58 40 78 30 86l10 2c8-12 16-28 20-43Z" fill="#9c7c4a"/><path d="M60 45c12 13 20 33 30 41l-10 2C72 76 64 60 60 45Z" fill="#9c7c4a"/><ellipse cx="60" cy="45" rx="9" ry="8" fill="#a8874f"/></svg>
-          <div class="txt"><span class="label">Christmas 2026</span><h2 class="display">The Christmas <i>Collection</i></h2><p>Pieces we love for the season — wrapped and delivered anywhere in Lebanon.</p></div>
-        </div>
         <div class="sec-head">
-          <div id="shopHead"><h2 class="display" id="shopTitle">Shop all</h2><p id="shopSub"></p></div>
+          <div><h2 class="display" id="shopTitle">Shop all</h2><p id="shopSub"></p></div>
           <div class="filters" id="filters" role="tablist" aria-label="Categories"></div>
         </div>
         <div class="grid" id="grid"></div>
@@ -90,9 +85,14 @@
     const { money, esc, waLink, icons } = AZ;
     let all = [], filter = new URLSearchParams(location.search).get('c') || 'all';
 
+    // Christmas Collection: each piece arrives gift-wrapped and unwraps itself
+    const BOW = '<svg viewBox="0 0 120 90"><path d="M60 45C44 20 14 8 8 22s22 26 52 23Z" fill="#c9a66b"/><path d="M60 45c16-25 46-37 52-23S82 48 60 45Z" fill="#c9a66b"/><path d="M60 45C48 58 40 78 30 86l10 2c8-12 16-28 20-43Z" fill="#a8874f"/><path d="M60 45c12 13 20 33 30 41l-10 2C72 76 64 60 60 45Z" fill="#a8874f"/><path d="M60 45C44 24 20 14 14 24" stroke="#e3c892" stroke-width="2" fill="none" opacity=".7"/><path d="M60 45c16-21 40-31 46-21" stroke="#e3c892" stroke-width="2" fill="none" opacity=".7"/><ellipse cx="60" cy="45" rx="9" ry="8" fill="#b8955e"/></svg>';
+    let wrapN = 0;
+    const giftWrap = () => filter === 'holiday' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? `<span class="gift" style="--d:${(wrapN++ % 8) * 0.13 + 0.25}s" aria-hidden="true"><i class="pl"></i><i class="pr"></i><b class="rv"></b><b class="rh"></b><span class="bow">${BOW}</span></span>` : '';
     function card(p) {
       const sale = p.comparePrice > p.price;
-      const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : (AZ.settings.christmasMode && p.featured) ? '<span class="tag">Christmas</span>' : '';
+      const tag = !p.inStock ? '<span class="tag">Sold out</span>' : sale ? '<span class="tag wine">Sale</span>' : '';
       const quick = p.inStock && p.colors.length > 1
         ? `<div class="quick"><a class="btn block" style="height:40px" href="/product?id=${encodeURIComponent(p.id)}">Choose colour &amp; size</a></div>`
         : p.inStock && p.sizes.length
@@ -104,7 +104,7 @@
             ${AZ.smallImg(p.images[0], `alt="${esc(p.name)}" loading="lazy"`)}
             ${p.images[1] && HOVER ? AZ.smallImg(p.images[1], 'class="alt" alt="" loading="lazy"') : ''}
           </a>
-          ${tag}${quick}
+          ${tag}${quick}${giftWrap()}
         </div>
         <a class="info" href="/product?id=${encodeURIComponent(p.id)}">
           <div><div class="name">${esc(p.name)}</div>${p.colors.length > 1 ? `<div class="cat">${p.colors.length} colours</div>` : p.category ? `<div class="cat">${esc(p.category)}</div>` : ''}</div>
@@ -119,14 +119,11 @@
       if (filter === 'holiday') { list = all.filter((p) => p.featured); title = 'The Christmas Collection'; sub = 'Pieces we love for the season.'; }
       else if (filter === 'new') { list = all.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12); title = 'New in'; sub = 'The latest arrivals.'; }
       else if (filter !== 'all') { list = all.filter((p) => p.category === filter); title = filter; sub = `${list.length} piece${list.length === 1 ? '' : 's'}`; }
-      // Christmas Collection: a festive band with falling snow instead of the plain title
-      const band = document.getElementById('xmasBand'), xm = filter === 'holiday';
-      if (band.hidden === xm) { band.hidden = !xm; if (xm) { band.classList.remove('show'); void band.offsetWidth; band.classList.add('show'); if (!band.dataset.snow) { band.dataset.snow = 1; AZ.snow(band.querySelector('canvas')); } } }
-      document.getElementById('shopHead').hidden = xm;
       document.getElementById('shopTitle').textContent = title;
       document.getElementById('shopSub').textContent = sub;
       const chips = [['all', 'All'], ...(s.christmasMode ? [['holiday', 'Christmas Collection']] : [['new', 'New in']]), ...AZ.categories(all).map((c) => [c, c])];
       document.getElementById('filters').innerHTML = chips.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" role="tab" aria-selected="${k === filter}" data-f="${esc(k)}">${esc(l)}</button>`).join('');
+      wrapN = 0;
       document.getElementById('grid').innerHTML = (list.length ? list.map(card).join('') : '<p class="empty">Nothing here yet.</p>')
         + (all.length && all.length < 4 && filter === 'all' ? `<div class="soon">Looking for something specific? <a class="link" href="${waLink('Hello AZ Fashion! I am looking for…')}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>` : '');
       AZ.reveal();
